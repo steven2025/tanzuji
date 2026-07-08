@@ -1,0 +1,3734 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>塑料瓶的"隐形"代价 - 经济学视角下的碳足迹分析</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* ========== 全局样式 ========== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        
+        /* 页面容器 */
+        .page-container {
+            display: none;
+            width: 100%;
+            min-height: 100vh;
+            position: relative;
+            top: 0;
+            left: 0;
+            overflow-y: auto;
+        }
+        
+        .page-container.active {
+            display: block;
+        }
+        
+        /* ========== 第一部分：片头样式 ========== */
+        #introContainer {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: white;
+            min-height: 100vh;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        /* 预加载界面 */
+        .preloader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0f172a;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.5s ease-out;
+        }
+        
+        .loader {
+            width: 80px;
+            height: 80px;
+            border: 4px solid rgba(66, 153, 225, 0.3);
+            border-top: 4px solid #4299e1;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+        
+        .loader-text {
+            color: #cbd5e0;
+            font-size: 1rem;
+        }
+        
+        /* 可切换的背景 */
+        .background-layer {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            transition: opacity 1s ease;
+        }
+        
+        .bg-default {
+            background: radial-gradient(circle at 30% 20%, rgba(66, 153, 225, 0.1) 0%, transparent 50%),
+                        radial-gradient(circle at 70% 80%, rgba(72, 187, 120, 0.1) 0%, transparent 50%);
+        }
+        
+        /* 主标题容器 */
+        .title-container {
+            position: absolute;
+            width: 100%;
+            text-align: center;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 10;
+        }
+        
+        .main-title {
+            color: white;
+            font-size: 3.2rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            text-shadow: 0 5px 20px rgba(0,0,0,0.5);
+            letter-spacing: 1px;
+            opacity: 0;
+        }
+        
+        .title-highlight {
+            background: linear-gradient(90deg, #4299e1, #48bb78);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .sub-title {
+            color: #cbd5e0;
+            font-size: 1.3rem;
+            font-weight: 300;
+            max-width: 800px;
+            margin: 0 auto 40px;
+            line-height: 1.6;
+            opacity: 0;
+        }
+        
+        .school-badge {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 1rem;
+            margin-top: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            opacity: 0;
+        }
+        
+        /* 圆形循环环状阶段容器 */
+        .circular-stages {
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 5;
+        }
+        
+        .circular-ring {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 2px dashed rgba(66, 153, 225, 0.3);
+        }
+        
+        .circular-path {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            clip-path: polygon(50% 50%, 50% 0, 100% 0, 100% 100%, 0 100%, 0 0, 50% 0);
+            background: conic-gradient(
+                from 0deg,
+                rgba(66, 153, 225, 0.3) 0deg,
+                rgba(72, 187, 120, 0.3) 72deg,
+                rgba(237, 137, 54, 0.3) 144deg,
+                rgba(159, 122, 234, 0.3) 216deg,
+                rgba(229, 62, 62, 0.3) 288deg,
+                rgba(66, 153, 225, 0.3) 360deg
+            );
+        }
+        
+        /* 交互式透明塑料瓶 */
+        .plastic-bottle-container {
+            position: absolute;
+            width: 200px;
+            height: 400px;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            cursor: pointer;
+            z-index: 20;
+        }
+        
+        .plastic-bottle {
+            width: 120px;
+            height: 220px;
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            transition: all 0.5s ease;
+        }
+        
+        .bottle-body {
+            position: absolute;
+            width: 80px;
+            height: 180px;
+            background: linear-gradient(90deg, 
+                rgba(66, 153, 225, 0.7) 0%, 
+                rgba(66, 153, 225, 0.4) 50%,
+                rgba(66, 153, 225, 0.7) 100%);
+            border-radius: 40px 40px 20px 20px;
+            left: 20px;
+            top: 20px;
+            box-shadow: 
+                inset -5px 0 15px rgba(255,255,255,0.3),
+                inset 5px 0 15px rgba(0,0,0,0.2),
+                0 10px 30px rgba(66, 153, 225, 0.3);
+            transition: all 0.3s ease;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(5px);
+        }
+        
+        .bottle-neck {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(90deg, 
+                rgba(66, 153, 225, 0.8) 0%, 
+                rgba(66, 153, 225, 0.5) 100%);
+            border-radius: 20px 20px 10px 10px;
+            left: 40px;
+            top: 0;
+            box-shadow: inset 0 5px 10px rgba(255,255,255,0.2);
+        }
+        
+        .bottle-cap {
+            position: absolute;
+            width: 45px;
+            height: 15px;
+            background: linear-gradient(90deg, #e53e3e, #f56565);
+            border-radius: 10px 10px 5px 5px;
+            left: 37.5px;
+            top: -15px;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.3);
+        }
+        
+        .water-level {
+            position: absolute;
+            width: 76px;
+            height: 60px;
+            background: linear-gradient(90deg, 
+                rgba(66, 153, 225, 0.9) 0%, 
+                rgba(66, 153, 225, 0.6) 100%);
+            border-radius: 0 0 38px 38px;
+            left: 22px;
+            bottom: 10px;
+            transition: height 1s ease;
+        }
+        
+        .plastic-bottle:hover .bottle-body {
+            box-shadow: 
+                inset -5px 0 15px rgba(255,255,255,0.4),
+                inset 5px 0 15px rgba(0,0,0,0.3),
+                0 15px 40px rgba(66, 153, 225, 0.5);
+            transform: translate(-50%, -50%) scale(1.05);
+        }
+        
+        /* 生命周期阶段节点 - 圆形排列 */
+        .stage-node {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            background: rgba(30, 41, 59, 0.9);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            backdrop-filter: blur(10px);
+            z-index: 15;
+            transform-origin: center;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            opacity: 0;
+        }
+        
+        /* 圆形节点的精确位置 */
+        #stage1 {
+            top: 10% !important;
+            left: 50% !important;
+            transform: translate(-50%, 0) !important;
+        }
+        
+        #stage2 {
+            top: 30% !important;
+            left: 85% !important;
+            transform: none !important;
+        }
+        
+        #stage3 {
+            top: 70% !important;
+            left: 85% !important;
+            transform: none !important;
+        }
+        
+        #stage4 {
+            top: 90% !important;
+            left: 50% !important;
+            transform: translate(-50%, 0) !important;
+        }
+        
+        #stage5 {
+            top: 70% !important;
+            left: 15% !important;
+            transform: none !important;
+        }
+        
+        .stage-node:hover {
+            transform: scale(1.2);
+            border-color: #4299e1;
+            box-shadow: 0 15px 35px rgba(66, 153, 225, 0.4);
+            background: rgba(45, 55, 72, 0.95);
+        }
+        
+        .stage-node.active {
+            border-color: #48bb78;
+            background: rgba(56, 161, 105, 0.3);
+            box-shadow: 0 0 30px rgba(72, 187, 120, 0.5);
+        }
+        
+        .stage-icon {
+            font-size: 2rem;
+            margin-bottom: 5px;
+        }
+        
+        .stage-name {
+            font-size: 0.8rem;
+            color: white;
+            font-weight: 500;
+            text-align: center;
+            padding: 0 5px;
+        }
+        
+        /* 碳数据流 */
+        .carbon-flow {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+        
+        .flow-particle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: radial-gradient(circle, #4299e1 0%, #38a169 100%);
+            border-radius: 50%;
+            opacity: 0;
+            filter: blur(1px);
+        }
+        
+        /* 交互控制面板 */
+        .control-panel {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+        
+        .control-btn {
+            background: rgba(30, 41, 59, 0.8);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 12px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            backdrop-filter: blur(10px);
+            min-width: 160px;
+        }
+        
+        .control-btn:hover {
+            background: rgba(45, 55, 72, 0.9);
+            border-color: #4299e1;
+            transform: translateX(-5px);
+        }
+        
+        .control-btn i {
+            font-size: 1.1rem;
+        }
+        
+        /* 教学模式切换 */
+        .teaching-mode {
+            position: fixed;
+            bottom: 30px;
+            left: 30px;
+            background: rgba(30, 41, 59, 0.8);
+            border-radius: 10px;
+            padding: 15px;
+            z-index: 1000;
+            opacity: 0;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .mode-title {
+            color: #cbd5e0;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+        }
+        
+        .mode-buttons {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .mode-btn {
+            padding: 8px 15px;
+            background: rgba(66, 153, 225, 0.2);
+            border: 1px solid rgba(66, 153, 225, 0.3);
+            color: #cbd5e0;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+        }
+        
+        .mode-btn.active {
+            background: #4299e1;
+            color: white;
+            border-color: #4299e1;
+        }
+        
+        /* 信息面板 */
+        .info-panel {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            background: rgba(30, 41, 59, 0.9);
+            border-radius: 10px;
+            padding: 20px;
+            max-width: 300px;
+            z-index: 1000;
+            opacity: 0;
+            transform: translateX(20px);
+            transition: all 0.5s ease;
+            border: 1px solid rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+        }
+        
+        .info-panel.show {
+            opacity: 1;
+            transform: translateX(0);
+        }
+        
+        .info-title {
+            color: #48bb78;
+            font-size: 1rem;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        
+        .info-content {
+            color: #cbd5e0;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+        
+        /* 教学任务提示 */
+        .task-prompt {
+            position: fixed;
+            top: 30px;
+            left: 30px;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            max-width: 350px;
+            z-index: 1000;
+            opacity: 0;
+            backdrop-filter: blur(10px);
+        }
+        
+        .task-icon {
+            color: #feb2b2;
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+        }
+        
+        .task-text {
+            color: #feb2b2;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+        
+        /* 进度指示器 */
+        .progress-indicator {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 8px;
+            z-index: 1000;
+            opacity: 0;
+        }
+        
+        .progress-dot {
+            width: 10px;
+            height: 10px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .progress-dot.active {
+            background: #4299e1;
+            transform: scale(1.2);
+        }
+        
+        /* ========== 第二部分：主程序样式 ========== */
+        #mainContainer {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4edf5 100%);
+            color: #333;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .main-container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        
+        /* 虚拟教师浮动按钮 */
+        .virtual-teacher-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+            z-index: 1000;
+            transition: all 0.3s ease;
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        .virtual-teacher-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 15px 30px rgba(102, 126, 234, 0.4);
+        }
+        
+        /* 虚拟教师面板 */
+        .virtual-teacher-panel {
+            position: fixed;
+            bottom: 100px;
+            right: 30px;
+            width: 350px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+            z-index: 999;
+            display: none;
+            overflow: hidden;
+            border: 2px solid #667eea;
+        }
+        
+        .teacher-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .teacher-avatar {
+            width: 60px;
+            height: 60px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            color: #667eea;
+        }
+        
+        .teacher-info h3 {
+            margin-bottom: 5px;
+            font-size: 1.2rem;
+        }
+        
+        .teacher-info p {
+            opacity: 0.9;
+            font-size: 0.9rem;
+        }
+        
+        .teacher-body {
+            padding: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .teacher-message {
+            background: #f7f9fc;
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 15px;
+            position: relative;
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        .teacher-message::before {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: 20px;
+            width: 0;
+            height: 0;
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            border-bottom: 10px solid #f7f9fc;
+        }
+        
+        .teacher-controls {
+            padding: 15px 20px;
+            border-top: 1px solid #eee;
+            display: flex;
+            gap: 10px;
+        }
+        
+        .teacher-btn {
+            flex: 1;
+            padding: 10px;
+            background: #f0f4ff;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            color: #667eea;
+            transition: all 0.3s;
+        }
+        
+        .teacher-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+        
+        /* 主程序原有样式 */
+        header {
+            text-align: center;
+            padding: 25px 0;
+            background: linear-gradient(90deg, #1a3a8f 0%, #2c5282 100%);
+            color: white;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            box-shadow: 0 8px 20px rgba(26, 58, 143, 0.15);
+        }
+        
+        h1 {
+            font-size: 2.4rem;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            max-width: 800px;
+            margin: 0 auto;
+            line-height: 1.5;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+        
+        .visualization-section {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+        
+        .controls-section {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            overflow-y: auto;
+            max-height: 850px;
+        }
+        
+        .section-title {
+            font-size: 1.4rem;
+            color: #1a3a8f;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eef2f7;
+            font-weight: 600;
+        }
+        
+        .process-visualization {
+            position: relative;
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 30px 20px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 25px;
+            min-height: 350px;
+            overflow: hidden;
+        }
+        
+        .process-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 20px;
+            position: relative;
+            z-index: 2;
+        }
+        
+        .grid-background {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(to right, #e2e8f0 1px, transparent 1px),
+                linear-gradient(to bottom, #e2e8f0 1px, transparent 1px);
+            background-size: 20px 20px;
+            opacity: 0.3;
+            z-index: 1;
+        }
+        
+        .process-stage-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: 2px solid transparent;
+            position: relative;
+            z-index: 3;
+        }
+        
+        .process-stage-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+            border-color: #4299e1;
+        }
+        
+        .process-stage-card.active {
+            border-color: #3182ce;
+            background: #ebf8ff;
+            animation: pulse 2s infinite;
+        }
+        
+        .stage-header {
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .stage-content {
+            font-size: 0.9rem;
+            color: #4a5568;
+            line-height: 1.4;
+            margin-bottom: 10px;
+        }
+        
+        .stage-emission {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed #e2e8f0;
+            font-weight: 600;
+            color: #e53e3e;
+        }
+        
+        .stage-progress {
+            height: 4px;
+            background: #e2e8f0;
+            border-radius: 2px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+        
+        .stage-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #4299e1 0%, #3182ce 100%);
+            border-radius: 2px;
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+        
+        .process-connections {
+            position: absolute;
+            top: 50%;
+            left: 10%;
+            width: 80%;
+            height: 4px;
+            z-index: 1;
+        }
+        
+        .connection-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #cbd5e0 0%, #a0aec0 100%);
+            border-radius: 2px;
+        }
+        
+        .carbon-path {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #e53e3e 0%, #f56565 100%);
+            border-radius: 2px;
+            transition: width 0.8s ease;
+        }
+        
+        .path-dot {
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background: #e53e3e;
+            border-radius: 50%;
+            top: -6px;
+            transform: translateX(-50%);
+            box-shadow: 0 2px 8px rgba(229, 62, 62, 0.4);
+            z-index: 4;
+        }
+        
+        .chart-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-top: 25px;
+        }
+        
+        .chart-container {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            height: 350px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .chart-title {
+            font-size: 1.1rem;
+            color: #2d3748;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+        
+        .chart-canvas-container {
+            flex: 1;
+            position: relative;
+            min-height: 250px;
+        }
+        
+        /* 参数对比控制区域 */
+        .comparison-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 15px;
+            align-items: center;
+        }
+        
+        .comparison-label {
+            font-size: 0.9rem;
+            color: #4a5568;
+            font-weight: 500;
+        }
+        
+        .comparison-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: #f7fafc;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .comparison-checkbox:hover {
+            background: #edf2f7;
+        }
+        
+        .comparison-checkbox input {
+            margin: 0;
+        }
+        
+        .clear-comparison-btn {
+            padding: 6px 12px;
+            background: #e2e8f0;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+        
+        .clear-comparison-btn:hover {
+            background: #cbd5e0;
+        }
+        
+        /* 轨迹图控制 */
+        .trajectory-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .trajectory-btn {
+            padding: 6px 12px;
+            background: #e2e8f0;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+        
+        .trajectory-btn:hover {
+            background: #cbd5e0;
+        }
+        
+        .trajectory-btn.active {
+            background: #4299e1;
+            color: white;
+        }
+        
+        .trajectory-points {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+            padding: 0 10px;
+        }
+        
+        .trajectory-point {
+            text-align: center;
+            font-size: 0.85rem;
+            color: #4a5568;
+            position: relative;
+            width: 16%;
+        }
+        
+        .point-marker {
+            width: 12px;
+            height: 12px;
+            background: #e2e8f0;
+            border-radius: 50%;
+            margin: 0 auto 5px;
+            transition: all 0.3s;
+        }
+        
+        .point-marker.active {
+            background: #e53e3e;
+            transform: scale(1.3);
+            box-shadow: 0 0 0 3px rgba(229, 62, 62, 0.2);
+        }
+        
+        .lifecycle-progress {
+            margin: 25px 0;
+            padding: 20px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .progress-bar-container {
+            height: 20px;
+            background: #e2e8f0;
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #48bb78 0%, #38a169 100%);
+            border-radius: 10px;
+            width: 0%;
+            transition: width 0.5s ease;
+            position: relative;
+        }
+        
+        .progress-marker {
+            position: absolute;
+            height: 30px;
+            width: 2px;
+            background: #2d3748;
+            top: -5px;
+            transform: translateX(-50%);
+        }
+        
+        .progress-label {
+            position: absolute;
+            bottom: -25px;
+            transform: translateX(-50%);
+            font-size: 0.8rem;
+            color: #4a5568;
+            white-space: nowrap;
+        }
+        
+        .progress-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #2d3748;
+            margin-top: 10px;
+            text-align: center;
+        }
+        
+        .role-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .role-tag {
+            padding: 6px 12px;
+            background: #e2e8f0;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .role-tag.active {
+            background: #4299e1;
+            color: white;
+        }
+        
+        .economics-panel {
+            background: linear-gradient(135deg, #fff5f5 0%, #fed7d7 100%);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 15px;
+        }
+        
+        .economics-title {
+            color: #c53030;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        
+        .control-group {
+            margin-bottom: 25px;
+        }
+        
+        .control-title {
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #2d3748;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .radio-group, .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .radio-option, .checkbox-option {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            background: #f7fafc;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .radio-option:hover, .checkbox-option:hover {
+            background: #edf2f7;
+        }
+        
+        .radio-option input, .checkbox-option input {
+            margin-right: 10px;
+        }
+        
+        .slider-container {
+            padding: 10px 0;
+        }
+        
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            -webkit-appearance: none;
+            background: #e2e8f0;
+            border-radius: 4px;
+            outline: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #4299e1;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        
+        .results-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            margin-top: 25px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        
+        .result-card {
+            background: linear-gradient(135deg, #f8fafc 0%, #edf2f7 100%);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .result-value {
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: #2d3748;
+            margin: 10px 0;
+        }
+        
+        .result-label {
+            color: #4a5568;
+            font-size: 0.9rem;
+        }
+        
+        .carbon-positive {
+            color: #e53e3e;
+        }
+        
+        .carbon-negative {
+            color: #38a169;
+        }
+        
+        .actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 25px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 12px 28px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1rem;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(90deg, #4299e1 0%, #3182ce 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(66, 153, 225, 0.3);
+        }
+        
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #4a5568;
+        }
+        
+        .btn-secondary:hover {
+            background: #cbd5e0;
+        }
+        
+        .info-tooltip {
+            position: absolute;
+            background: rgba(0,0,0,0.9);
+            color: white;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            z-index: 1000;
+            max-width: 300px;
+            pointer-events: none;
+            display: none;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+        
+        /* 材料对比曲线增强样式 */
+        .material-comparison-legend {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .material-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.8rem;
+        }
+        
+        .material-legend-color {
+            width: 15px;
+            height: 15px;
+            border-radius: 3px;
+        }
+        
+        /* ========== 第三部分：片尾样式 ========== */
+        #outroContainer {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: white;
+            min-height: 100vh;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: flex-start;
+            align-items: center;
+            flex-direction: column;
+            text-align: center;
+            overflow-y: auto;
+        }
+        
+        .outro-content {
+            max-width: 800px;
+            width: 100%;
+            padding: 40px 20px;
+            animation: slideUp 1s ease-out;
+        }
+        
+        .outro-title {
+            color: white;
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 30px;
+            text-shadow: 0 5px 20px rgba(0,0,0,0.5);
+        }
+        
+        .outro-subtitle {
+            color: #cbd5e0;
+            font-size: 1.5rem;
+            margin-bottom: 40px;
+            line-height: 1.6;
+        }
+        
+        .outro-stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 40px 0;
+            flex-wrap: wrap;
+        }
+        
+        .stat-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 25px;
+            min-width: 180px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .stat-value {
+            color: #48bb78;
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        
+        .stat-label {
+            color: #cbd5e0;
+            font-size: 1rem;
+        }
+        
+        .outro-message {
+            color: #cbd5e0;
+            font-size: 1.2rem;
+            line-height: 1.8;
+            margin: 40px 0;
+            padding: 0 20px;
+        }
+        
+        .credits {
+            color: #a0aec0;
+            font-size: 1rem;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .outro-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 40px;
+            flex-wrap: wrap;
+        }
+        
+        .outro-btn {
+            background: rgba(66, 153, 225, 0.8);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 150px;
+        }
+        
+        .outro-btn:hover {
+            background: #4299e1;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(66, 153, 225, 0.3);
+        }
+        
+        .replay-btn {
+            background: rgba(72, 187, 120, 0.8);
+        }
+        
+        .replay-btn:hover {
+            background: #48bb78;
+        }
+        
+        .particles-container {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+        
+        .outro-particle {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: radial-gradient(circle, #4299e1 0%, #38a169 100%);
+            border-radius: 50%;
+            opacity: 0;
+        }
+        
+        /* ========== 动画定义 ========== */
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes rotateRing {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* ========== 响应式调整 ========== */
+        @media (max-width: 1024px) {
+            .main-title {
+                font-size: 2.5rem;
+            }
+            
+            .sub-title {
+                font-size: 1.1rem;
+                padding: 0 20px;
+            }
+            
+            .circular-stages {
+                width: 500px;
+                height: 500px;
+            }
+            
+            .stage-node {
+                width: 70px;
+                height: 70px;
+            }
+            
+            .stage-icon {
+                font-size: 1.7rem;
+            }
+            
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .controls-section {
+                max-height: none;
+            }
+            
+            .chart-section {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .main-title {
+                font-size: 2rem;
+            }
+            
+            .circular-stages {
+                width: 400px;
+                height: 400px;
+            }
+            
+            .stage-node {
+                width: 60px;
+                height: 60px;
+            }
+            
+            .stage-icon {
+                font-size: 1.5rem;
+            }
+            
+            .stage-name {
+                font-size: 0.7rem;
+            }
+            
+            .outro-title {
+                font-size: 2rem;
+            }
+            
+            .outro-subtitle {
+                font-size: 1.2rem;
+            }
+            
+            .outro-stats {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .outro-message {
+                font-size: 1rem;
+            }
+            
+            .process-grid {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+            
+            .process-connections {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- ========== 预加载界面 ========== -->
+    <div class="preloader" id="preloader">
+        <div class="loader"></div>
+        <div class="loader-text">加载教学资源...</div>
+    </div>
+    
+    <!-- ========== 第一部分：片头界面 ========== -->
+    <div class="page-container active" id="introContainer">
+        <!-- 背景层 -->
+        <div class="background-layer bg-default" id="backgroundDefault"></div>
+        
+        <!-- 圆形循环环状阶段 -->
+        <div class="circular-stages" id="circularStages">
+            <div class="circular-ring"></div>
+            <div class="circular-path" id="circularPath"></div>
+        </div>
+        
+        <!-- 碳数据流 -->
+        <div class="carbon-flow" id="carbonFlow"></div>
+        
+        <!-- 透明塑料瓶容器 -->
+        <div class="plastic-bottle-container" id="bottleContainer">
+            <div class="plastic-bottle" id="plasticBottle">
+                <div class="bottle-cap"></div>
+                <div class="bottle-neck"></div>
+                <div class="bottle-body">
+                    <div class="water-level" id="waterLevel"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 生命周期阶段节点 - 圆形排列 -->
+        <div class="stage-node" id="stage1">
+            <div class="stage-icon">🛢️</div>
+            <div class="stage-name">原料生产</div>
+        </div>
+        <div class="stage-node" id="stage2">
+            <div class="stage-icon">🏭</div>
+            <div class="stage-name">瓶体制造</div>
+        </div>
+        <div class="stage-node" id="stage3">
+            <div class="stage-icon">🚚</div>
+            <div class="stage-name">运输配送</div>
+        </div>
+        <div class="stage-node" id="stage4">
+            <div class="stage-icon">🏠</div>
+            <div class="stage-name">使用阶段</div>
+        </div>
+        <div class="stage-node" id="stage5">
+            <div class="stage-icon">♻️</div>
+            <div class="stage-name">废弃处理</div>
+        </div>
+        
+        <!-- 标题容器 -->
+        <div class="title-container" id="titleContainer">
+            <h1 class="main-title">
+                塑料瓶的<span class="title-highlight">"隐形"代价</span>
+            </h1>
+            <p class="sub-title" id="subTitle">
+                经济学视角下的碳足迹分析 - 交互式微课
+            </p>
+            <!-- 修改1：环境经济学研究中心改为机械工程学院 -->
+            <div class="school-badge">
+                重庆工商大学 - 机械工程学院
+            </div>
+        </div>
+        
+        <!-- 教学模式切换 -->
+        <div class="teaching-mode" id="teachingMode">
+            <div class="mode-title">🎯 教学模式</div>
+            <div class="mode-buttons">
+                <button class="mode-btn active" data-mode="auto" onclick="setTeachingMode('auto')">
+                    自动演示
+                </button>
+                <button class="mode-btn" data-mode="interactive" onclick="setTeachingMode('interactive')">
+                    交互探索
+                </button>
+                <button class="mode-btn" data-mode="recording" onclick="setTeachingMode('recording')">
+                    录制模式
+                </button>
+            </div>
+        </div>
+        
+        <!-- 交互控制面板 -->
+        <div class="control-panel" id="controlPanel">
+            <button class="control-btn" onclick="startAnimation()" id="playBtn">
+                <i>▶️</i> 开始演示
+            </button>
+            <button class="control-btn" onclick="pauseAnimation()" id="pauseBtn" style="display:none;">
+                <i>⏸️</i> 暂停
+            </button>
+            <button class="control-btn" onclick="replayAnimation()">
+                <i>🔄</i> 重新播放
+            </button>
+            <button class="control-btn" onclick="toggleInfoPanel()">
+                <i>ℹ️</i> 教学说明
+            </button>
+            <button class="control-btn" onclick="endIntro()">
+                <i>🚀</i> 进入主程序
+            </button>
+        </div>
+        
+        <!-- 信息面板 -->
+        <div class="info-panel" id="infoPanel">
+            <div class="info-title">📚 微课说明</div>
+            <div class="info-content">
+                <p><strong>学习目标：</strong></p>
+                <ul style="margin-left: 20px; margin-bottom: 15px;">
+                    <li>理解生命周期评估方法</li>
+                    <li>分析各阶段碳排放来源</li>
+                    <li>探索减少碳足迹的经济策略</li>
+                </ul>
+                <p><strong>操作方法：</strong></p>
+                <ul style="margin-left: 20px;">
+                    <li>点击节点查看各阶段详情</li>
+                    <li>点击塑料瓶查看总碳排放</li>
+                    <li>选择适合的教学模式</li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- 教学任务提示 -->
+        <div class="task-prompt" id="taskPrompt">
+            <div class="task-icon">📝</div>
+            <div class="task-text">
+                <strong>学习任务：</strong><br>
+                观察五个阶段的碳排放贡献，思考哪个阶段影响最大？
+            </div>
+        </div>
+        
+        <!-- 进度指示器 -->
+        <div class="progress-indicator" id="progressIndicator">
+            <div class="progress-dot active" data-step="0"></div>
+            <div class="progress-dot" data-step="1"></div>
+            <div class="progress-dot" data-step="2"></div>
+            <div class="progress-dot" data-step="3"></div>
+            <div class="progress-dot" data-step="4"></div>
+        </div>
+    </div>
+    
+    <!-- ========== 第二部分：主程序界面 ========== -->
+    <div class="page-container" id="mainContainer">
+        <!-- 虚拟教师按钮 -->
+        <div class="virtual-teacher-btn" id="teacherBtn" onclick="toggleTeacherPanel()">
+            🤖
+        </div>
+        
+        <!-- 虚拟教师面板 -->
+        <div class="virtual-teacher-panel" id="teacherPanel">
+            <div class="teacher-header">
+                <div class="teacher-avatar">🤖</div>
+                <div class="teacher-info">
+                    <h3>碳轨迹AI教师</h3>
+                    <p>全生命周期碳排放教学助手</p>
+                </div>
+            </div>
+            <div class="teacher-body" id="teacherChat">
+                <div class="teacher-message">
+                    您好！我是您的碳轨迹AI教师。我可以帮您：
+                    <br>1. 解释生命周期各阶段
+                    <br>2. 分析参数对碳排放的影响
+                    <br>3. 提供经济学见解
+                    <br>4. 指导您完成学习任务
+                    <br>5. 进行知识测试（6道题目）
+                </div>
+            </div>
+            <div class="teacher-controls">
+                <button class="teacher-btn" onclick="askTeacher('explain_current')">解释当前阶段</button>
+                <button class="teacher-btn" onclick="askTeacher('give_hint')">学习提示</button>
+                <button class="teacher-btn" onclick="startKnowledgeTest()">知识测验（6题）</button>
+            </div>
+        </div>
+        
+        <!-- 主内容 -->
+        <div class="main-container">
+            <header>
+                <h1>🌱 塑料瓶生命周期碳轨迹分析</h1>
+                <p class="subtitle">重庆工商大学 - AI虚拟教师辅助教学系统</p>
+            </header>
+            
+            <div class="main-content">
+                <div class="visualization-section">
+                    <h2 class="section-title">📊 生命周期流程可视化</h2>
+                    
+                    <!-- 流程进度条 -->
+                    <div class="lifecycle-progress">
+                        <div class="progress-header">
+                            <div class="chart-title">生命周期完成进度</div>
+                            <div class="progress-value" id="progressValue">0%</div>
+                        </div>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar" id="progressBar"></div>
+                            <div class="progress-marker" style="left: 0%;">
+                                <div class="progress-label">原料</div>
+                            </div>
+                            <div class="progress-marker" style="left: 25%;">
+                                <div class="progress-label">制造</div>
+                            </div>
+                            <div class="progress-marker" style="left: 50%;">
+                                <div class="progress-label">运输</div>
+                            </div>
+                            <div class="progress-marker" style="left: 75%;">
+                                <div class="progress-label">使用</div>
+                            </div>
+                            <div class="progress-marker" style="left: 100%;">
+                                <div class="progress-label">废弃</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 流程可视化 -->
+                    <div class="process-visualization">
+                        <div class="grid-background"></div>
+                        <div class="process-connections">
+                            <div class="connection-line"></div>
+                            <div class="carbon-path" id="carbonPath"></div>
+                            <div class="path-dot" id="pathDot"></div>
+                        </div>
+                        <div class="process-grid" id="processGrid">
+                            <!-- 阶段卡片将通过JS动态生成 -->
+                        </div>
+                    </div>
+                    
+                    <!-- 双图表系统 -->
+                    <div class="chart-section">
+                        <div class="chart-container">
+                            <div class="chart-title">📈 详细碳排放分析</div>
+                            <div class="chart-canvas-container">
+                                <canvas id="detailChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <div class="chart-title">📊 碳排放动态轨迹</div>
+                            <div class="trajectory-controls">
+                                <button class="trajectory-btn active" onclick="changeTrajectoryView('cumulative')">累计轨迹</button>
+                                <button class="trajectory-btn" onclick="changeTrajectoryView('stage')">阶段对比</button>
+                                <button class="trajectory-btn" onclick="changeTrajectoryView('comparison')">参数对比</button>
+                            </div>
+                            
+                            <!-- 修改1：增强的参数对比控制区域 - 增加使用条件对比 -->
+                            <div class="comparison-controls" id="comparisonControls" style="display: none;">
+                                <span class="comparison-label">对比条件:</span>
+                                <label class="comparison-checkbox">
+                                    <input type="checkbox" name="compareMaterial" value="material"> 材料
+                                </label>
+                                <label class="comparison-checkbox">
+                                    <input type="checkbox" name="compareTransport" value="transport"> 运输方式
+                                </label>
+                                <label class="comparison-checkbox">
+                                    <input type="checkbox" name="compareUsage" value="usage"> 使用条件
+                                </label>
+                                <label class="comparison-checkbox">
+                                    <input type="checkbox" name="compareDisposal" value="disposal"> 处理方式
+                                </label>
+                                <button class="clear-comparison-btn" onclick="clearComparisonData()">清除对比</button>
+                                <button class="clear-comparison-btn" onclick="saveCurrentScenario()">保存当前方案</button>
+                            </div>
+                            
+                            <!-- 修改2：材料对比曲线增强区分度 -->
+                            <div class="material-comparison-legend" id="materialLegend" style="display: none;">
+                                <!-- 图例将通过JS动态生成 -->
+                            </div>
+                            
+                            <div class="chart-canvas-container">
+                                <canvas id="trajectoryChart"></canvas>
+                            </div>
+                            <div class="trajectory-points">
+                                <div class="trajectory-point">
+                                    <div class="point-marker" id="point-start"></div>
+                                    <div>开始</div>
+                                </div>
+                                <div class="trajectory-point">
+                                    <div class="point-marker" id="point-raw"></div>
+                                    <div>原料</div>
+                                </div>
+                                <div class="trajectory-point">
+                                    <div class="point-marker" id="point-manufacturing"></div>
+                                    <div>制造</div>
+                                </div>
+                                <div class="trajectory-point">
+                                    <div class="point-marker" id="point-transportation"></div>
+                                    <div>运输</div>
+                                </div>
+                                <div class="trajectory-point">
+                                    <div class="point-marker" id="point-usage"></div>
+                                    <div>使用</div>
+                                </div>
+                                <div class="trajectory-point">
+                                    <div class="point-marker" id="point-end"></div>
+                                    <div>废弃</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="role-selector">
+                        <div>👥 选择经济学角色:</div>
+                        <span class="role-tag" data-role="producer" onclick="selectRole('producer')">生产商</span>
+                        <span class="role-tag" data-role="logistics" onclick="selectRole('logistics')">物流商</span>
+                        <span class="role-tag" data-role="consumer" onclick="selectRole('consumer')">消费者</span>
+                        <span class="role-tag" data-role="policy" onclick="selectRole('policy')">政策制定者</span>
+                        <span class="role-tag" data-role="recycler" onclick="selectRole('recycler')">回收商</span>
+                    </div>
+                    
+                    <div class="economics-panel" id="economicsPanel">
+                        <div class="economics-title">💰 经济学视角分析</div>
+                        <div id="economicsInsights">请选择一个经济学角色查看相关分析...</div>
+                    </div>
+                </div>
+                
+                <!-- 控制面板 -->
+                <div class="controls-section">
+                    <h2 class="section-title">🎛️ 参数控制面板</h2>
+                    
+                    <div class="control-group" id="materialGroup">
+                        <div class="control-title">🛢️ 1. 原料选择</div>
+                        <div class="radio-group">
+                            <label class="radio-option">
+                                <input type="radio" name="material" value="PET" checked onchange="updateCalculations(); recordInteraction('material');">
+                                PET塑料 (排放: 2.8 kg CO₂/kg)
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="material" value="PLA" onchange="updateCalculations(); recordInteraction('material');">
+                                PLA生物塑料 (排放: 1.5 kg CO₂/kg)
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="material" value="PP" onchange="updateCalculations(); recordInteraction('material');">
+                                PP塑料 (排放: 2.0 kg CO₂/kg)
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="control-group">
+                        <div class="control-title">⚙️ 2. 生产参数</div>
+                        <div class="slider-container">
+                            <div class="slider-label">
+                                <span>生产能耗效率</span>
+                                <span id="efficiencyValue">中等</span>
+                            </div>
+                            <input type="range" id="efficiency" min="1" max="5" value="3" step="1" 
+                                   oninput="updateEfficiencyLabel(); recordInteraction('efficiency');" 
+                                   onchange="updateCalculations();">
+                        </div>
+                        <div class="slider-container">
+                            <div class="slider-label">
+                                <span>瓶身重量</span>
+                                <span id="weightValue">25 g</span>
+                            </div>
+                            <input type="range" id="weight" min="15" max="50" value="25" step="5" 
+                                   oninput="updateWeightLabel(); recordInteraction('weight');" 
+                                   onchange="updateCalculations();">
+                        </div>
+                    </div>
+                    
+                    <div class="control-group">
+                        <div class="control-title">🚚 3. 运输参数</div>
+                        <div class="slider-container">
+                            <div class="slider-label">
+                                <span>运输距离</span>
+                                <span id="distanceValue">500 km</span>
+                            </div>
+                            <input type="range" id="distance" min="50" max="2000" value="500" step="50" 
+                                   oninput="updateDistanceLabel(); recordInteraction('distance');" 
+                                   onchange="updateCalculations();">
+                        </div>
+                        <div class="radio-group">
+                            <div class="control-title">运输方式</div>
+                            <label class="radio-option">
+                                <input type="radio" name="transport" value="truck" checked 
+                                       onchange="updateCalculations(); recordInteraction('transport');">
+                                公路运输
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="transport" value="rail" 
+                                       onchange="updateCalculations(); recordInteraction('transport');">
+                                铁路运输
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="transport" value="ship" 
+                                       onchange="updateCalculations(); recordInteraction('transport');">
+                                船运
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="control-group">
+                        <div class="control-title">🏠 4. 使用条件</div>
+                        <div class="radio-group">
+                            <label class="radio-option">
+                                <input type="radio" name="usage" value="room" checked 
+                                       onchange="updateCalculations(); recordInteraction('usage');">
+                                常温使用
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="usage" value="cooled" 
+                                       onchange="updateCalculations(); recordInteraction('usage');">
+                                冷藏使用 (增加能耗)
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="usage" value="frozen" 
+                                       onchange="updateCalculations(); recordInteraction('usage');">
+                                冷冻使用 (高能耗)
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="control-group">
+                        <div class="control-title">♻️ 5. 回收与处理</div>
+                        <div class="radio-group">
+                            <label class="radio-option">
+                                <input type="radio" name="disposal" value="landfill" 
+                                       onchange="updateCalculations(); recordInteraction('disposal');">
+                                填埋处理
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="disposal" value="recycle" checked 
+                                       onchange="updateCalculations(); recordInteraction('disposal');">
+                                回收再生
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="disposal" value="reuse" 
+                                       onchange="updateCalculations(); recordInteraction('disposal');">
+                                重复使用
+                            </label>
+                        </div>
+                        <div class="slider-container">
+                            <div class="slider-label">
+                                <span>回收率</span>
+                                <span id="recycleRateValue">60%</span>
+                            </div>
+                            <input type="range" id="recycleRate" min="0" max="100" value="60" step="5" 
+                                   oninput="updateRecycleRateLabel(); recordInteraction('recycleRate');" 
+                                   onchange="updateCalculations();">
+                        </div>
+                    </div>
+                    
+                    <div class="control-group">
+                        <div class="control-title">💰 6. 经济参数</div>
+                        <div class="slider-container">
+                            <div class="slider-label">
+                                <span>碳价格</span>
+                                <span id="carbonPriceValue">50 元/吨</span>
+                            </div>
+                            <input type="range" id="carbonPrice" min="0" max="300" value="50" step="10" 
+                                   oninput="updateCarbonPriceLabel(); recordInteraction('carbonPrice');" 
+                                   onchange="updateCalculations();">
+                        </div>
+                        <div class="slider-container">
+                            <div class="slider-label">
+                                <span>回收补贴</span>
+                                <span id="subsidyValue">0.1 元/个</span>
+                            </div>
+                            <input type="range" id="subsidy" min="0" max="1" value="0.1" step="0.05" 
+                                   oninput="updateSubsidyLabel(); recordInteraction('subsidy');" 
+                                   onchange="updateCalculations();">
+                        </div>
+                    </div>
+                    
+                    <!-- 增强：录屏控制 -->
+                    <div class="control-group">
+                        <div class="control-title">🎥 录屏与回放</div>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <button class="teacher-btn" onclick="startRecording()" id="recordBtn">开始录屏</button>
+                            <button class="teacher-btn" onclick="stopRecording()" id="stopRecordBtn" disabled>停止录屏</button>
+                            <button class="teacher-btn" onclick="playbackRecording()" id="playbackBtn" disabled>回放学习</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="results-panel">
+                <div class="result-card">
+                    <div class="result-label">总碳排放量</div>
+                    <div class="result-value carbon-positive" id="totalEmission">0.0</div>
+                    <div class="result-label">kg CO₂e / 1000个瓶子</div>
+                </div>
+                <div class="result-card">
+                    <div class="result-label">碳成本</div>
+                    <div class="result-value" id="carbonCost">0.0</div>
+                    <div class="result-label">元 / 1000个瓶子</div>
+                </div>
+                <div class="result-card">
+                    <div class="result-label">回收碳节省</div>
+                    <div class="result-value carbon-negative" id="carbonSaved">0.0</div>
+                    <div class="result-label">kg CO₂e / 1000个瓶子</div>
+                </div>
+                <div class="result-card">
+                    <div class="result-label">学习完成度</div>
+                    <div class="result-value" id="lifecycleProgress">0%</div>
+                    <div class="result-label" id="currentStageLabel">当前掌握: 0/8 概念</div>
+                </div>
+            </div>
+            
+            <div class="actions">
+                <button class="btn-primary" onclick="downloadReport()">📥 下载分析报告</button>
+                <button class="btn-secondary" onclick="resetAll()">🔄 重置所有参数</button>
+                <button class="btn-secondary" onclick="showFormulas()">📝 显示计算公式</button>
+                <button class="btn-primary" onclick="startTutorial()">🎓 开始学习导览</button>
+                <button class="btn-primary" onclick="showOutroPage()">🏁 完成学习</button>
+            </div>
+            
+            <div class="info-tooltip" id="infoTooltip"></div>
+        </div>
+    </div>
+    
+    <!-- ========== 第三部分：片尾界面 ========== -->
+    <div class="page-container" id="outroContainer">
+        <div class="particles-container" id="outroParticles"></div>
+        
+        <div class="outro-content">
+            <h1 class="outro-title">课程完成！</h1>
+            <p class="outro-subtitle">
+                您已成功探索塑料瓶全生命周期的碳足迹与经济影响
+            </p>
+            
+            <div class="outro-stats" id="outroStats">
+                <!-- 统计数据将通过JS动态生成 -->
+            </div>
+            
+            <div class="outro-message">
+                通过本次交互式学习，您已经掌握了从原料生产到废弃处理的全过程碳排放分析。<br>
+                经济学视角帮助您理解环境成本与经济效益的平衡关系。<br>
+                让我们共同为可持续发展和绿色经济贡献力量！
+            </div>
+            
+            <div class="credits">
+                <!-- 修改2和3：环境科学学院改为机械工程学院，经济学院改为智能装备绿色设计与制造重庆市重点实验室 -->
+                <p><strong>重庆工商大学 机械工程学院</strong></p>
+                <p>智能装备绿色设计与制造重庆市重点实验室</p>
+                <p>碳足迹分析教学系统 v2.0</p>
+                <p style="margin-top: 20px; color: #718096; font-size: 0.9rem;">
+                    指导教师：王教授<br>
+                    技术支持：人工智能与数据科学实验室<br>
+                    研发团队：环境经济学研究小组
+                </p>
+            </div>
+            
+            <div class="outro-buttons">
+                <button class="outro-btn replay-btn" onclick="replayOutro()">
+                    🔄 重新学习
+                </button>
+                <button class="outro-btn" onclick="downloadCertificate()">
+                    📄 下载学习证书
+                </button>
+                <button class="outro-btn" onclick="returnToMain()">
+                    📊 返回数据分析
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 全局状态管理 ====================
+        let currentPage = 'intro';
+        let learningState = {
+            progress: 0,
+            masteredConcepts: new Set(),
+            interactions: [],
+            sessionStart: new Date(),
+            totalTime: 0,
+            quizResults: []
+        };
+
+        // 修改3：知识测试题库（6道题目）
+        const KNOWLEDGE_QUIZZES = [
+            {
+                id: 1,
+                question: "以下哪种塑料原料的碳足迹最小？",
+                options: ["PET塑料", "PLA生物塑料", "PP塑料"],
+                answer: 1, // PLA生物塑料
+                explanation: "PLA生物塑料来源于可再生植物资源，其原料生产碳排放（1.5 kg CO₂/kg）比PET（2.8 kg CO₂/kg）和PP（2.0 kg CO₂/kg）都低。",
+                category: "原料选择"
+            },
+            {
+                id: 2,
+                question: "在运输阶段，哪种运输方式的碳排放强度最低？",
+                options: ["公路运输", "铁路运输", "船运"],
+                answer: 2, // 船运
+                explanation: "船运的碳排放强度最低（0.00001 kg CO₂/吨公里），其次是铁路运输（0.00003 kg CO₂/吨公里），公路运输最高（0.00015 kg CO₂/吨公里）。",
+                category: "运输方式"
+            },
+            {
+                id: 3,
+                question: "提高生产能耗效率对哪个阶段的碳排放影响最大？",
+                options: ["原料生产", "瓶体制造", "废弃处理"],
+                answer: 1, // 瓶体制造
+                explanation: "生产能耗效率直接影响瓶体制造阶段的能源消耗，高效生产设备可以显著降低制造阶段的碳排放。",
+                category: "生产效率"
+            },
+            {
+                id: 4,
+                question: "以下哪种废弃处理方式会产生负排放（减少总碳排放）？",
+                options: ["填埋处理", "回收再生", "焚烧处理"],
+                answer: 1, // 回收再生
+                explanation: "回收再生可以产生负排放（-0.8 kg CO₂/瓶），因为回收材料可以替代原始原料，减少新原料的生产需求。",
+                category: "废弃处理"
+            },
+            {
+                id: 5,
+                question: "从经济学角度看，提高碳价格会直接影响哪个角色的决策？",
+                options: ["消费者", "生产商", "回收商"],
+                answer: 1, // 生产商
+                explanation: "碳价格直接影响生产商的碳成本，会激励生产商采用更环保的生产技术和材料以减少碳税支出。",
+                category: "经济参数"
+            },
+            {
+                id: 6,
+                question: "在生命周期评估中，哪个阶段通常被认为碳排放贡献最大？",
+                options: ["原料生产", "瓶体制造", "运输配送"],
+                answer: 0, // 原料生产
+                explanation: "原料生产阶段通常占塑料瓶生命周期碳排放的30-40%，是碳排放最大的阶段，特别是对于石油基塑料。",
+                category: "生命周期评估"
+            }
+        ];
+
+        // ==================== 页面切换功能 ====================
+        function switchPage(pageId) {
+            // 隐藏所有页面
+            document.querySelectorAll('.page-container').forEach(page => {
+                page.classList.remove('active');
+            });
+            
+            // 显示目标页面
+            const targetPage = document.getElementById(pageId);
+            if (targetPage) {
+                targetPage.classList.add('active');
+                currentPage = pageId;
+                
+                // 如果切换到主程序，初始化主程序
+                if (pageId === 'mainContainer') {
+                    initMainProgram();
+                }
+                
+                // 如果切换到片尾，更新统计数据
+                if (pageId === 'outroContainer') {
+                    updateOutroStats();
+                    createOutroParticles();
+                }
+            }
+        }
+
+        // ==================== 片头系统 ====================
+        const CONFIG = {
+            totalSteps: 5,
+            currentMode: 'auto',
+            recordingMode: false
+        };
+
+        const TEACHING_STEPS = [
+            { step: 0, title: "情境导入", duration: 3000, action: showIntroduction, hint: "塑料瓶的隐形环境代价" },
+            { step: 1, title: "生命周期概念", duration: 4000, action: showLifecycleConcept, hint: "五个关键阶段，碳排放在哪里？" },
+            { step: 2, title: "圆形循环展示", duration: 5000, action: showCircularVisualization, hint: "观察循环环状的生命周期流程" },
+            { step: 3, title: "交互探索", duration: 4000, action: enableInteraction, hint: "点击节点探索详细信息" },
+            { step: 4, title: "学习过渡", duration: 2000, action: prepareTransition, hint: "准备开始正式学习" }
+        ];
+
+        const STAGE_INFO = {
+            stage1: { name: "原料生产", description: "从石油提炼到塑料颗粒，每公斤PET塑料产生2.8公斤CO₂", emission: "70.0 kg CO₂", icon: "🛢️", color: "#4299e1" },
+            stage2: { name: "瓶体制造", description: "注塑成型、质量检测，能耗决定碳排放", emission: "800.0 kg CO₂", icon: "🏭", color: "#ed8936" },
+            stage3: { name: "运输配送", description: "从工厂到商店，距离和方式影响排放", emission: "1875.0 kg CO₂", icon: "🚚", color: "#9f7aea" },
+            stage4: { name: "使用阶段", description: "冷藏或冷冻会增加能源消耗", emission: "0.0 kg CO₂", icon: "🏠", color: "#48bb78" },
+            stage5: { name: "废弃处理", description: "回收可减少80%排放，填埋则产生甲烷", emission: "-440.0 kg CO₂（回收）", icon: "♻️", color: "#38a169" }
+        };
+
+        let currentStep = 0;
+        let animationPaused = false;
+        let animationTimer = null;
+        let isPlaying = false;
+        let particles = [];
+
+        // 初始化函数
+        function init() {
+            // 隐藏预加载界面
+            setTimeout(() => {
+                document.getElementById('preloader').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('preloader').style.display = 'none';
+                    initUI();
+                    
+                    if (CONFIG.currentMode === 'auto') {
+                        setTimeout(startAnimation, 1000);
+                    }
+                }, 500);
+            }, 1500);
+        }
+
+        function initUI() {
+            // 设置圆形节点的初始位置
+            const positions = [
+                { top: '10%', left: '50%', transform: 'translate(-50%, 0)' },
+                { top: '30%', left: '85%', transform: 'none' },
+                { top: '70%', left: '85%', transform: 'none' },
+                { top: '90%', left: '50%', transform: 'translate(-50%, 0)' },
+                { top: '70%', left: '15%', transform: 'none' }
+            ];
+            
+            document.querySelectorAll('.stage-node').forEach((node, index) => {
+                const pos = positions[index];
+                node.style.top = pos.top;
+                node.style.left = pos.left;
+                node.style.transform = pos.transform;
+            });
+            
+            initStageNodes();
+            
+            // 添加圆形旋转动画
+            const circularPath = document.getElementById('circularPath');
+            if (circularPath) {
+                circularPath.animate([
+                    { transform: 'rotate(0deg)' },
+                    { transform: 'rotate(360deg)' }
+                ], {
+                    duration: 30000,
+                    iterations: Infinity,
+                    easing: 'linear'
+                });
+            }
+            
+            setTimeout(() => {
+                document.getElementById('controlPanel').style.opacity = '1';
+                document.getElementById('teachingMode').style.opacity = '1';
+                document.getElementById('progressIndicator').style.opacity = '1';
+            }, 500);
+            
+            // 水波动画
+            const waterLevel = document.getElementById('waterLevel');
+            setInterval(() => {
+                waterLevel.animate([
+                    { height: '60px' },
+                    { height: '100px' },
+                    { height: '60px' }
+                ], {
+                    duration: 4000,
+                    easing: 'ease-in-out'
+                });
+            }, 4000);
+        }
+
+        function initStageNodes() {
+            document.querySelectorAll('.stage-node').forEach(node => {
+                node.addEventListener('click', () => {
+                    if (!isPlaying && CONFIG.currentMode !== 'interactive') return;
+                    
+                    const stageId = node.id;
+                    showStageInfo(stageId);
+                    activateStage(stageId);
+                });
+            });
+            
+            document.getElementById('plasticBottle').addEventListener('click', () => {
+                if (!isPlaying && CONFIG.currentMode !== 'interactive') return;
+                showTotalEmission();
+            });
+        }
+
+        // 核心动画控制
+        function startAnimation() {
+            if (isPlaying) return;
+            
+            isPlaying = true;
+            animationPaused = false;
+            
+            document.getElementById('playBtn').style.display = 'none';
+            document.getElementById('pauseBtn').style.display = 'flex';
+            
+            executeStep(currentStep);
+        }
+
+        function executeStep(stepIndex) {
+            if (stepIndex >= TEACHING_STEPS.length) {
+                endAnimation();
+                return;
+            }
+            
+            const step = TEACHING_STEPS[stepIndex];
+            currentStep = stepIndex;
+            
+            updateProgressIndicator(stepIndex);
+            showTaskHint(step.hint);
+            step.action();
+            
+            if (CONFIG.currentMode === 'auto' && !animationPaused) {
+                animationTimer = setTimeout(() => {
+                    executeStep(stepIndex + 1);
+                }, step.duration);
+            }
+        }
+
+        // 教学步骤实现
+        function showIntroduction() {
+            animateElement('.main-title', 1500);
+            animateElement('#subTitle', 1500, 500);
+            animateElement('.school-badge', 1500, 1000);
+            animateElement('#plasticBottle', 2000);
+        }
+
+        function showLifecycleConcept() {
+            document.querySelectorAll('.stage-node').forEach((node, index) => {
+                setTimeout(() => {
+                    node.style.opacity = '1';
+                    node.animate([
+                        { transform: 'scale(0) translateY(20px)', opacity: 0 },
+                        { transform: 'scale(1) translateY(0)', opacity: 1 }
+                    ], {
+                        duration: 800,
+                        easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+                        fill: 'forwards'
+                    });
+                }, index * 300);
+            });
+        }
+
+        function showCircularVisualization() {
+            activateStage('stage1');
+            
+            document.querySelectorAll('.stage-node').forEach(node => {
+                node.style.animation = 'pulse 2s ease-in-out infinite';
+            });
+            
+            showTaskHint("碳数据正在循环流动...观察环状生命周期");
+        }
+
+        function enableInteraction() {
+            document.querySelectorAll('.stage-node').forEach(node => {
+                node.style.cursor = 'pointer';
+            });
+            
+            showTaskHint("点击任意节点查看详细信息，或点击塑料瓶查看总排放");
+            
+            if (CONFIG.currentMode === 'interactive') {
+                clearTimeout(animationTimer);
+            }
+        }
+
+        function prepareTransition() {
+            document.querySelectorAll('.stage-node').forEach(node => {
+                node.animate([
+                    { opacity: 1, transform: 'scale(1)' },
+                    { opacity: 0, transform: 'scale(0.5)' }
+                ], {
+                    duration: 1000,
+                    easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+                    fill: 'forwards'
+                });
+            });
+            
+            showTaskHint("准备进入主程序，探索更多交互功能...");
+        }
+
+        function endAnimation() {
+            showTaskHint("演示完成！点击'进入主程序'继续学习");
+            
+            const enterBtn = document.querySelector('.control-btn:last-child');
+            enterBtn.style.animation = 'pulse 1s ease-in-out infinite';
+        }
+
+        function endIntro() {
+            switchPage('mainContainer');
+        }
+
+        // 辅助函数
+        function animateElement(selector, duration, delay = 0) {
+            const element = document.querySelector(selector);
+            if (element) {
+                element.animate([
+                    { opacity: 0, transform: 'translateY(20px)' },
+                    { opacity: 1, transform: 'translateY(0)' }
+                ], {
+                    duration: duration,
+                    delay: delay,
+                    easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+                    fill: 'forwards'
+                });
+            }
+        }
+
+        function showStageInfo(stageId) {
+            const info = STAGE_INFO[stageId];
+            const panel = document.getElementById('infoPanel');
+            
+            panel.innerHTML = `
+                <div class="info-title">${info.icon} ${info.name}</div>
+                <div class="info-content">
+                    <p style="margin-bottom: 10px;">${info.description}</p>
+                    <p><strong>碳排放数据：</strong> ${info.emission}</p>
+                </div>
+            `;
+            
+            panel.classList.add('show');
+            
+            setTimeout(() => {
+                panel.classList.remove('show');
+            }, 3000);
+        }
+
+        function showTotalEmission() {
+            const panel = document.getElementById('infoPanel');
+            
+            panel.innerHTML = `
+                <div class="info-title">📊 总碳排放概览</div>
+                <div class="info-content">
+                    <p style="margin-bottom: 15px;">1000个塑料瓶的生命周期总排放：</p>
+                    <div style="background: rgba(66, 153, 225, 0.1); padding: 15px; border-radius: 8px; text-align: center; margin-bottom: 15px;">
+                        <div style="font-size: 1.8rem; color: #4299e1; font-weight: bold;">2305 kg CO₂</div>
+                        <div style="font-size: 0.9rem; color: #a0aec0;">约等于汽车行驶1152公里的排放</div>
+                    </div>
+                </div>
+            `;
+            
+            panel.classList.add('show');
+            
+            setTimeout(() => {
+                panel.classList.remove('show');
+            }, 4000);
+        }
+
+        function activateStage(stageId) {
+            document.querySelectorAll('.stage-node').forEach(node => {
+                node.classList.remove('active');
+            });
+            
+            const node = document.getElementById(stageId);
+            if (node) {
+                node.classList.add('active');
+            }
+        }
+
+        function updateProgressIndicator(step) {
+            document.querySelectorAll('.progress-dot').forEach((dot, index) => {
+                dot.classList.toggle('active', index === step);
+            });
+        }
+
+        function showTaskHint(text) {
+            const prompt = document.getElementById('taskPrompt');
+            prompt.querySelector('.task-text').innerHTML = `<strong>学习任务：</strong><br>${text}`;
+            prompt.style.opacity = '1';
+            
+            setTimeout(() => {
+                prompt.style.opacity = '0';
+            }, 3000);
+        }
+
+        function setTeachingMode(mode) {
+            CONFIG.currentMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+
+        function toggleInfoPanel() {
+            document.getElementById('infoPanel').classList.toggle('show');
+        }
+
+        // ==================== 主程序系统 ====================
+        const lifecycleStages = [
+            { id: 'rawMaterial', name: '原料生产', description: '从石油/生物质到塑料颗粒的生产过程', icon: '🛢️', progressWeight: 0.25 },
+            { id: 'manufacturing', name: '瓶体制造', description: '注塑、吹塑成型、质量检测', icon: '🏭', progressWeight: 0.25 },
+            { id: 'transportation', name: '运输配送', description: '从工厂到销售点的物流过程', icon: '🚚', progressWeight: 0.20 },
+            { id: 'usage', name: '使用阶段', description: '消费者购买、储存和使用', icon: '🏠', progressWeight: 0.15 },
+            { id: 'endOfLife', name: '废弃处理', description: '回收、再生或废弃处理', icon: '♻️', progressWeight: 0.15 }
+        ];
+
+        const emissionFactors = {
+            materials: { 
+                PET: { baseEmission: 2.8, color: '#e53e3e', lineStyle: 'solid', name: 'PET塑料' }, 
+                PLA: { baseEmission: 1.5, color: '#48bb78', lineStyle: 'dashed', name: 'PLA生物塑料' }, 
+                PP: { baseEmission: 2.0, color: '#4299e1', lineStyle: 'dotted', name: 'PP塑料' } 
+            },
+            efficiency: [1.5, 1.2, 1.0, 0.8, 0.6],
+            transport: { truck: 0.00015, rail: 0.00003, ship: 0.00001 },
+            usage: { room: 0, cooled: 0.1, frozen: 0.25 },
+            disposal: { landfill: 0.2, recycle: -0.8, reuse: -1.5 }
+        };
+
+        let currentState = {
+            material: 'PET', efficiency: 3, weight: 25, distance: 500,
+            transport: 'truck', usage: 'room', disposal: 'recycle',
+            recycleRate: 60, carbonPrice: 50, subsidy: 0.1, currentStage: 'rawMaterial'
+        };
+
+        let emissionResults = {
+            rawMaterial: 0, manufacturing: 0, transportation: 0,
+            usage: 0, endOfLife: 0, total: 0, carbonSaved: 0, carbonCost: 0
+        };
+
+        let detailChart, trajectoryChart;
+        let currentRole = 'producer';
+        let trajectoryView = 'cumulative';
+        let comparisonData = [];
+        let savedScenarios = [];
+
+        function initMainProgram() {
+            createProcessCards();
+            initDetailChart();
+            initTrajectoryChart();
+            updateCalculations();
+            selectRole('producer');
+            updateLearningProgress();
+            
+            // 更新学习时间
+            learningState.totalTime = Math.floor((new Date() - learningState.sessionStart) / 1000 / 60);
+            
+            // 模拟一些学习进展
+            learningState.masteredConcepts.add('material_selection');
+            learningState.masteredConcepts.add('transport_comparison');
+            learningState.progress = 65;
+            
+            setTimeout(() => {
+                addTeacherMessage("🎉 欢迎使用碳轨迹AI教学系统！点击右下角AI教师按钮可以随时向我提问。");
+            }, 1000);
+        }
+
+        // 虚拟教师系统
+        function toggleTeacherPanel() {
+            const panel = document.getElementById('teacherPanel');
+            panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+            
+            if (panel.style.display === 'block') {
+                const greetings = [
+                    "欢迎来到碳轨迹学习系统！我是您的AI教师，将引导您了解塑料瓶的生命周期碳排放。",
+                    "您好！让我们一起探索不同参数如何影响碳排放轨迹。",
+                    "很高兴为您服务！我将帮助您理解碳足迹的经济学含义。"
+                ];
+                addTeacherMessage(greetings[Math.floor(Math.random() * greetings.length)]);
+            }
+        }
+
+        function addTeacherMessage(message) {
+            const chat = document.getElementById('teacherChat');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'teacher-message';
+            messageDiv.innerHTML = message;
+            chat.appendChild(messageDiv);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        // 修改3：增强的知识测试功能（6道题）
+        function startKnowledgeTest() {
+            let quizHtml = `<div class="knowledge-test-container">`;
+            quizHtml += `<h3 style="margin-bottom: 15px;">📚 知识测试（6题）</h3>`;
+            
+            KNOWLEDGE_QUIZZES.forEach((quiz, index) => {
+                const userAnswer = learningState.quizResults.find(r => r.id === quiz.id);
+                const isCorrect = userAnswer ? userAnswer.isCorrect : false;
+                const answerClass = isCorrect ? 'correct-answer' : 'wrong-answer';
+                
+                quizHtml += `
+                    <div class="quiz-item" style="margin-bottom: 20px; padding: 15px; background: ${isCorrect ? '#f0fff4' : '#fff5f5'}; border-radius: 8px; border-left: 4px solid ${isCorrect ? '#48bb78' : '#e53e3e'};">
+                        <div style="font-weight: bold; margin-bottom: 8px;">${index + 1}. ${quiz.question} <span style="font-size: 0.8rem; color: #718096;">(${quiz.category})</span></div>
+                        <div style="margin-left: 10px;">
+                            ${quiz.options.map((option, optIndex) => `
+                                <div style="margin-bottom: 5px;">
+                                    <input type="radio" name="quiz${quiz.id}" id="quiz${quiz.id}_opt${optIndex}" value="${optIndex}" 
+                                           ${userAnswer && userAnswer.answer === optIndex ? 'checked' : ''}
+                                           onchange="submitQuizAnswer(${quiz.id}, ${optIndex})">
+                                    <label for="quiz${quiz.id}_opt${optIndex}" style="margin-left: 5px;">${option}</label>
+                                    ${userAnswer && optIndex === quiz.answer ? ' ✅' : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                        ${userAnswer ? `<div style="margin-top: 10px; font-size: 0.9rem; color: #4a5568;">${quiz.explanation}</div>` : ''}
+                    </div>
+                `;
+            });
+            
+            quizHtml += `</div>`;
+            
+            addTeacherMessage(quizHtml);
+            
+            // 滚动到最新消息
+            const chat = document.getElementById('teacherChat');
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        function submitQuizAnswer(quizId, answer) {
+            const quiz = KNOWLEDGE_QUIZZES.find(q => q.id === quizId);
+            const isCorrect = answer === quiz.answer;
+            
+            // 保存结果
+            const existingIndex = learningState.quizResults.findIndex(r => r.id === quizId);
+            if (existingIndex >= 0) {
+                learningState.quizResults[existingIndex] = { id: quizId, answer, isCorrect };
+            } else {
+                learningState.quizResults.push({ id: quizId, answer, isCorrect });
+            }
+            
+            // 如果答对，记录概念掌握
+            if (isCorrect) {
+                recordConceptMastery(`quiz_${quiz.category}`);
+            }
+            
+            // 更新显示
+            startKnowledgeTest();
+            
+            // 显示反馈
+            const feedback = isCorrect ? 
+                `✅ 第${quizId}题回答正确！${quiz.explanation}` :
+                `❌ 第${quizId}题回答错误。正确答案是：${quiz.options[quiz.answer]}。${quiz.explanation}`;
+            
+            addTeacherMessage(feedback);
+        }
+
+        function askTeacher(type) {
+            const stageExplanations = {
+                rawMaterial: "原料生产阶段是从石油或生物质中提取并加工成塑料颗粒的过程。PET塑料的碳排放在三种材料中最高，而PLA生物塑料由于原料可再生，碳排放较低。",
+                manufacturing: "制造阶段包括注塑成型、吹塑等工艺。生产效率对碳排放影响很大，高效的生产设备可以显著降低能耗。",
+                transportation: "运输阶段的碳排放取决于距离和运输方式。铁路和船运的碳强度远低于公路运输。",
+                usage: "使用阶段主要考虑储存能耗。冷藏和冷冻会显著增加碳排放，常温使用最为环保。",
+                endOfLife: "废弃处理阶段对总体碳排放影响巨大。回收和重复使用可以产生负排放，即减少总碳排放量。"
+            };
+
+            const hints = [
+                "💡 提示：尝试将运输方式从公路改为铁路，观察碳排放的变化。",
+                "💡 提示：提高回收率可以显著降低总体碳排放。",
+                "💡 提示：PLA生物塑料的原料碳排放比PET低约46%。",
+                "💡 提示：碳价格会影响不同角色的经济决策，试试调整碳价格。"
+            ];
+
+            switch(type) {
+                case 'explain_current':
+                    const explanation = stageExplanations[currentState.currentStage] || "这是生命周期的一个重要阶段。";
+                    addTeacherMessage(`<strong>${currentState.currentStage}阶段解释：</strong><br>${explanation}`);
+                    recordConceptMastery(currentState.currentStage);
+                    break;
+                    
+                case 'give_hint':
+                    const hint = hints[Math.floor(Math.random() * hints.length)];
+                    addTeacherMessage(hint);
+                    break;
+            }
+        }
+
+        function createProcessCards() {
+            const container = document.getElementById('processGrid');
+            container.innerHTML = '';
+            
+            lifecycleStages.forEach((stage, index) => {
+                const card = document.createElement('div');
+                card.className = 'process-stage-card';
+                card.id = `stage-${stage.id}`;
+                card.dataset.stageId = stage.id;
+                
+                card.innerHTML = `
+                    <div class="stage-header">
+                        <span>${stage.icon} ${stage.name}</span>
+                    </div>
+                    <div class="stage-content">${stage.description}</div>
+                    <div class="stage-progress">
+                        <div class="stage-progress-bar" id="progress-${stage.id}"></div>
+                    </div>
+                    <div class="stage-emission" id="emission-${stage.id}">0 kg CO₂</div>
+                `;
+                
+                card.addEventListener('mouseenter', (e) => highlightStage(stage.id, e));
+                card.addEventListener('mouseleave', () => unhighlightStage());
+                card.addEventListener('click', () => {
+                    showStageDetails(stage);
+                    recordConceptMastery(stage.id);
+                });
+                
+                container.appendChild(card);
+            });
+        }
+
+        // 更新计算
+        function updateCalculations() {
+            // 获取参数
+            currentState.material = document.querySelector('input[name="material"]:checked').value;
+            currentState.efficiency = parseInt(document.getElementById('efficiency').value);
+            currentState.weight = parseInt(document.getElementById('weight').value);
+            currentState.distance = parseInt(document.getElementById('distance').value);
+            currentState.transport = document.querySelector('input[name="transport"]:checked').value;
+            currentState.usage = document.querySelector('input[name="usage"]:checked').value;
+            currentState.disposal = document.querySelector('input[name="disposal"]:checked').value;
+            currentState.recycleRate = parseInt(document.getElementById('recycleRate').value);
+            currentState.carbonPrice = parseInt(document.getElementById('carbonPrice').value);
+            currentState.subsidy = parseFloat(document.getElementById('subsidy').value);
+            
+            // 计算碳排放（简化版本）
+            const bottleCount = 1000;
+            
+            // 原料生产
+            emissionResults.rawMaterial = emissionFactors.materials[currentState.material].baseEmission * (currentState.weight / 1000) * bottleCount;
+            
+            // 制造阶段
+            const efficiencyFactor = emissionFactors.efficiency[currentState.efficiency - 1];
+            emissionResults.manufacturing = 0.8 * efficiencyFactor * bottleCount;
+            
+            // 运输阶段
+            const transportEmissionFactor = emissionFactors.transport[currentState.transport];
+            const totalWeight = (currentState.weight / 1000) * bottleCount;
+            emissionResults.transportation = transportEmissionFactor * currentState.distance * totalWeight * 1000;
+            
+            // 使用阶段
+            emissionResults.usage = emissionFactors.usage[currentState.usage] * bottleCount;
+            
+            // 废弃处理阶段
+            const disposalEmissionFactor = emissionFactors.disposal[currentState.disposal];
+            let disposalEmission = disposalEmissionFactor * bottleCount;
+            
+            if (currentState.disposal === 'recycle') {
+                const recycleCount = bottleCount * (currentState.recycleRate / 100);
+                const nonRecycleCount = bottleCount - recycleCount;
+                disposalEmission = (disposalEmissionFactor * recycleCount) + (0.1 * nonRecycleCount);
+                emissionResults.carbonSaved = Math.abs(disposalEmissionFactor) * recycleCount;
+            } else if (currentState.disposal === 'reuse') {
+                emissionResults.carbonSaved = Math.abs(disposalEmissionFactor) * bottleCount;
+            } else {
+                emissionResults.carbonSaved = 0;
+            }
+            
+            emissionResults.endOfLife = disposalEmission;
+            
+            // 计算总量
+            emissionResults.total = emissionResults.rawMaterial + 
+                                  emissionResults.manufacturing + 
+                                  emissionResults.transportation + 
+                                  emissionResults.usage + 
+                                  emissionResults.endOfLife;
+            
+            // 计算碳成本
+            emissionResults.carbonCost = (emissionResults.total / 1000) * currentState.carbonPrice;
+            
+            // 更新显示
+            updateEmissionDisplays();
+            updateCharts();
+            updateResultsPanel();
+            updateEconomicsPanel();
+            updateProgressBar();
+            updateCarbonPath();
+            updateTrajectoryPoints();
+            
+            // 记录学习互动
+            recordInteraction('calculation_update');
+        }
+
+        function initDetailChart() {
+            const ctx = document.getElementById('detailChart').getContext('2d');
+            detailChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['原料生产', '瓶体制造', '运输配送', '使用阶段', '废弃处理'],
+                    datasets: [{
+                        label: '阶段碳排放 (kg CO₂)',
+                        data: [0, 0, 0, 0, 0],
+                        backgroundColor: [
+                            'rgba(66, 153, 225, 0.8)',
+                            'rgba(72, 187, 120, 0.8)',
+                            'rgba(237, 137, 54, 0.8)',
+                            'rgba(159, 122, 234, 0.8)',
+                            'rgba(245, 101, 101, 0.8)'
+                        ],
+                        borderColor: [
+                            'rgb(66, 153, 225)',
+                            'rgb(72, 187, 120)',
+                            'rgb(237, 137, 54)',
+                            'rgb(159, 122, 234)',
+                            'rgb(245, 101, 101)'
+                        ],
+                        borderWidth: 2,
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        // 修改1和2：增强的轨迹图表初始化，支持多条件对比和材料区分度
+        function initTrajectoryChart() {
+            const ctx = document.getElementById('trajectoryChart').getContext('2d');
+            trajectoryChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['开始', '原料生产', '瓶体制造', '运输配送', '使用阶段', '废弃处理'],
+                    datasets: [{
+                        label: '当前方案',
+                        data: [0, 0, 0, 0, 0, 0],
+                        borderColor: '#e53e3e',
+                        backgroundColor: 'rgba(229, 62, 62, 0.1)',
+                        borderWidth: 4,
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#e53e3e',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointRadius: 8,
+                        pointHoverRadius: 12
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                font: { size: 12 },
+                                usePointStyle: true,
+                                padding: 20
+                            }
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            titleFont: { size: 13 },
+                            bodyFont: { size: 12 },
+                            padding: 12,
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    label += context.parsed.y.toFixed(2) + ' kg CO₂';
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: 'rgba(0, 0, 0, 0.1)' },
+                            title: {
+                                display: true,
+                                text: '生命周期阶段',
+                                font: { 
+                                    size: 14, 
+                                    weight: 'bold'
+                                }
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(0, 0, 0, 0.1)' },
+                            title: {
+                                display: true,
+                                text: '碳排放 (kg CO₂)',
+                                font: { 
+                                    size: 14, 
+                                    weight: 'bold'
+                                }
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return value.toFixed(0) + ' kg';
+                                }
+                            }
+                        }
+                    },
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    },
+                    animation: {
+                        duration: 1000,
+                        easing: 'easeInOutQuart'
+                    }
+                }
+            });
+        }
+
+        function updateEmissionDisplays() {
+            lifecycleStages.forEach(stage => {
+                const element = document.getElementById(`emission-${stage.id}`);
+                const progressElement = document.getElementById(`progress-${stage.id}`);
+                let emission = getStageEmission(stage.id);
+                
+                element.textContent = `${emission.toFixed(1)} kg CO₂`;
+                element.className = 'stage-emission ' + (emission < 0 ? 'carbon-negative' : 'carbon-positive');
+                
+                const percentage = emissionResults.total > 0 ? (Math.abs(emission) / emissionResults.total) * 100 : 0;
+                progressElement.style.width = `${Math.min(percentage, 100)}%`;
+            });
+        }
+
+        function getStageEmission(stageId) {
+            switch(stageId) {
+                case 'rawMaterial': return emissionResults.rawMaterial;
+                case 'manufacturing': return emissionResults.manufacturing;
+                case 'transportation': return emissionResults.transportation;
+                case 'usage': return emissionResults.usage;
+                case 'endOfLife': return emissionResults.endOfLife;
+                default: return 0;
+            }
+        }
+
+        // 修改1和2：增强的图表更新函数，支持多条件对比和材料区分度
+        function updateCharts() {
+            if (detailChart) {
+                detailChart.data.datasets[0].data = [
+                    emissionResults.rawMaterial,
+                    emissionResults.manufacturing,
+                    emissionResults.transportation,
+                    emissionResults.usage,
+                    emissionResults.endOfLife
+                ];
+                detailChart.update();
+            }
+            
+            if (trajectoryChart) {
+                // 根据当前视图模式更新轨迹图表
+                switch(trajectoryView) {
+                    case 'cumulative':
+                        // 累计轨迹
+                        const cumulativeData = [
+                            0,
+                            emissionResults.rawMaterial,
+                            emissionResults.rawMaterial + emissionResults.manufacturing,
+                            emissionResults.rawMaterial + emissionResults.manufacturing + emissionResults.transportation,
+                            emissionResults.rawMaterial + emissionResults.manufacturing + emissionResults.transportation + emissionResults.usage,
+                            emissionResults.total
+                        ];
+                        
+                        trajectoryChart.data.datasets = [{
+                            label: '当前方案',
+                            data: cumulativeData,
+                            borderColor: '#e53e3e',
+                            backgroundColor: 'rgba(229, 62, 62, 0.1)',
+                            borderWidth: 4,
+                            fill: true,
+                            tension: 0.4,
+                            pointBackgroundColor: '#e53e3e',
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 2,
+                            pointRadius: 8,
+                            pointHoverRadius: 12
+                        }];
+                        
+                        // 隐藏材料图例
+                        document.getElementById('materialLegend').style.display = 'none';
+                        break;
+                        
+                    case 'stage':
+                        // 阶段对比
+                        trajectoryChart.data.datasets = [{
+                            label: '阶段碳排放',
+                            data: [
+                                0,
+                                emissionResults.rawMaterial,
+                                emissionResults.manufacturing,
+                                emissionResults.transportation,
+                                emissionResults.usage,
+                                emissionResults.endOfLife
+                            ],
+                            borderColor: '#4299e1',
+                            backgroundColor: 'rgba(66, 153, 225, 0.1)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.4,
+                            pointBackgroundColor: '#4299e1',
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 2,
+                            pointRadius: 6,
+                            pointHoverRadius: 10
+                        }];
+                        
+                        // 隐藏材料图例
+                        document.getElementById('materialLegend').style.display = 'none';
+                        break;
+                        
+                    case 'comparison':
+                        // 参数对比 - 显示多条曲线
+                        updateComparisonChart();
+                        return;
+                }
+                
+                trajectoryChart.update();
+            }
+        }
+
+        // 修改1和2：增强的对比图表更新函数
+        function updateComparisonChart() {
+            if (!trajectoryChart) return;
+            
+            // 保存当前方案到对比数据
+            const currentCumulativeData = [
+                0,
+                emissionResults.rawMaterial,
+                emissionResults.rawMaterial + emissionResults.manufacturing,
+                emissionResults.rawMaterial + emissionResults.manufacturing + emissionResults.transportation,
+                emissionResults.rawMaterial + emissionResults.manufacturing + emissionResults.transportation + emissionResults.usage,
+                emissionResults.total
+            ];
+            
+            // 获取选中的对比条件
+            const compareMaterial = document.querySelector('input[name="compareMaterial"]:checked');
+            const compareTransport = document.querySelector('input[name="compareTransport"]:checked');
+            const compareUsage = document.querySelector('input[name="compareUsage"]:checked');
+            const compareDisposal = document.querySelector('input[name="compareDisposal"]:checked');
+            
+            // 准备数据集
+            const datasets = [];
+            
+            // 添加当前方案
+            datasets.push({
+                label: '当前方案',
+                data: currentCumulativeData,
+                borderColor: '#e53e3e',
+                backgroundColor: 'rgba(229, 62, 62, 0.1)',
+                borderWidth: 4,
+                borderDash: [5, 5],
+                tension: 0.4,
+                fill: false,
+                pointBackgroundColor: '#e53e3e',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+                pointRadius: 6,
+                pointHoverRadius: 10
+            });
+            
+            // 添加对比方案
+            const colors = ['#4299e1', '#48bb78', '#ed8936', '#9f7aea', '#f56565'];
+            let datasetIndex = 0;
+            
+            // 材料对比 - 使用不同的颜色和线型增强区分度
+            if (compareMaterial) {
+                const materials = ['PET', 'PLA', 'PP'];
+                materials.forEach((material) => {
+                    if (material !== currentState.material) {
+                        const materialInfo = emissionFactors.materials[material];
+                        datasets.push({
+                            label: `${materialInfo.name}方案`,
+                            data: calculateComparisonData({ material }),
+                            borderColor: materialInfo.color,
+                            backgroundColor: 'rgba(0,0,0,0.05)',
+                            borderWidth: 3,
+                            borderDash: materialInfo.lineStyle === 'dashed' ? [5, 5] : 
+                                      materialInfo.lineStyle === 'dotted' ? [2, 2] : [],
+                            tension: 0.4,
+                            fill: false,
+                            pointBackgroundColor: materialInfo.color,
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 1,
+                            pointRadius: 5,
+                            pointHoverRadius: 9
+                        });
+                        datasetIndex++;
+                    }
+                });
+                
+                // 显示材料图例
+                updateMaterialLegend();
+            } else {
+                // 隐藏材料图例
+                document.getElementById('materialLegend').style.display = 'none';
+            }
+            
+            // 运输方式对比
+            if (compareTransport) {
+                const transports = ['truck', 'rail', 'ship'];
+                transports.forEach((transport) => {
+                    if (transport !== currentState.transport) {
+                        datasets.push({
+                            label: `${getTransportName(transport)}方案`,
+                            data: calculateComparisonData({ transport }),
+                            borderColor: colors[(datasetIndex) % colors.length],
+                            backgroundColor: 'rgba(0,0,0,0.05)',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            fill: false,
+                            pointBackgroundColor: colors[(datasetIndex) % colors.length],
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 1,
+                            pointRadius: 4,
+                            pointHoverRadius: 8
+                        });
+                        datasetIndex++;
+                    }
+                });
+            }
+            
+            // 修改1：使用条件对比
+            if (compareUsage) {
+                const usages = ['room', 'cooled', 'frozen'];
+                usages.forEach((usage) => {
+                    if (usage !== currentState.usage) {
+                        datasets.push({
+                            label: `${getUsageName(usage)}方案`,
+                            data: calculateComparisonData({ usage }),
+                            borderColor: colors[(datasetIndex + 1) % colors.length],
+                            backgroundColor: 'rgba(0,0,0,0.05)',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            fill: false,
+                            pointBackgroundColor: colors[(datasetIndex + 1) % colors.length],
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 1,
+                            pointRadius: 4,
+                            pointHoverRadius: 8
+                        });
+                        datasetIndex++;
+                    }
+                });
+            }
+            
+            // 处理方式对比
+            if (compareDisposal) {
+                const disposals = ['landfill', 'recycle', 'reuse'];
+                disposals.forEach((disposal) => {
+                    if (disposal !== currentState.disposal) {
+                        datasets.push({
+                            label: `${getDisposalName(disposal)}方案`,
+                            data: calculateComparisonData({ disposal }),
+                            borderColor: colors[(datasetIndex + 2) % colors.length],
+                            backgroundColor: 'rgba(0,0,0,0.05)',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            fill: false,
+                            pointBackgroundColor: colors[(datasetIndex + 2) % colors.length],
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 1,
+                            pointRadius: 4,
+                            pointHoverRadius: 8
+                        });
+                        datasetIndex++;
+                    }
+                });
+            }
+            
+            // 添加已保存的方案
+            savedScenarios.forEach((scenario, index) => {
+                datasets.push({
+                    label: `方案${index + 1}`,
+                    data: scenario.cumulativeData,
+                    borderColor: colors[(datasetIndex + 3) % colors.length],
+                    backgroundColor: 'rgba(0,0,0,0.05)',
+                    borderWidth: 2,
+                    tension: 0.4,
+                    fill: false,
+                    pointBackgroundColor: colors[(datasetIndex + 3) % colors.length],
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 1,
+                    pointRadius: 4,
+                    pointHoverRadius: 8
+                });
+                datasetIndex++;
+            });
+            
+            // 更新图表数据
+            trajectoryChart.data.datasets = datasets;
+            trajectoryChart.update();
+        }
+
+        // 修改2：新增材料图例更新函数
+        function updateMaterialLegend() {
+            const legendContainer = document.getElementById('materialLegend');
+            let legendHtml = '';
+            
+            // 添加当前材料
+            const currentMaterial = emissionFactors.materials[currentState.material];
+            legendHtml += `
+                <div class="material-legend-item">
+                    <div class="material-legend-color" style="background-color: ${currentMaterial.color}; border: 2px solid ${currentMaterial.color};"></div>
+                    <span>当前方案 (${currentMaterial.name})</span>
+                </div>
+            `;
+            
+            // 添加对比材料
+            const compareMaterial = document.querySelector('input[name="compareMaterial"]:checked');
+            if (compareMaterial) {
+                Object.entries(emissionFactors.materials).forEach(([key, material]) => {
+                    if (key !== currentState.material) {
+                        const borderStyle = material.lineStyle === 'dashed' ? '2px dashed' : 
+                                          material.lineStyle === 'dotted' ? '2px dotted' : '2px solid';
+                        legendHtml += `
+                            <div class="material-legend-item">
+                                <div class="material-legend-color" style="background-color: ${material.color}; border: ${borderStyle} ${material.color};"></div>
+                                <span>${material.name}</span>
+                            </div>
+                        `;
+                    }
+                });
+            }
+            
+            legendContainer.innerHTML = legendHtml;
+            legendContainer.style.display = 'flex';
+        }
+
+        // 修改1：新增计算对比数据函数
+        function calculateComparisonData(changes) {
+            const bottleCount = 1000;
+            
+            // 合并当前状态和变化
+            const comparisonState = { ...currentState, ...changes };
+            
+            // 原料生产
+            const materialEmission = emissionFactors.materials[comparisonState.material].baseEmission * 
+                                   (comparisonState.weight / 1000) * bottleCount;
+            
+            // 制造阶段
+            const efficiencyFactor = emissionFactors.efficiency[comparisonState.efficiency - 1];
+            const manufacturingEmission = 0.8 * efficiencyFactor * bottleCount;
+            
+            // 运输阶段
+            const transportEmissionFactor = emissionFactors.transport[comparisonState.transport];
+            const totalWeight = (comparisonState.weight / 1000) * bottleCount;
+            const transportationEmission = transportEmissionFactor * comparisonState.distance * totalWeight * 1000;
+            
+            // 使用阶段
+            const usageEmission = emissionFactors.usage[comparisonState.usage] * bottleCount;
+            
+            // 废弃处理阶段
+            const disposalEmissionFactor = emissionFactors.disposal[comparisonState.disposal];
+            let disposalEmission = disposalEmissionFactor * bottleCount;
+            
+            if (comparisonState.disposal === 'recycle') {
+                const recycleCount = bottleCount * (comparisonState.recycleRate / 100);
+                const nonRecycleCount = bottleCount - recycleCount;
+                disposalEmission = (disposalEmissionFactor * recycleCount) + (0.1 * nonRecycleCount);
+            }
+            
+            // 计算累计数据
+            return [
+                0,
+                materialEmission,
+                materialEmission + manufacturingEmission,
+                materialEmission + manufacturingEmission + transportationEmission,
+                materialEmission + manufacturingEmission + transportationEmission + usageEmission,
+                materialEmission + manufacturingEmission + transportationEmission + usageEmission + disposalEmission
+            ];
+        }
+
+        function updateResultsPanel() {
+            document.getElementById('totalEmission').textContent = emissionResults.total.toFixed(1);
+            document.getElementById('carbonCost').textContent = emissionResults.carbonCost.toFixed(2);
+            document.getElementById('carbonSaved').textContent = emissionResults.carbonSaved.toFixed(1);
+            document.getElementById('lifecycleProgress').textContent = `${learningState.progress}%`;
+            document.getElementById('currentStageLabel').textContent = `当前掌握: ${learningState.masteredConcepts.size}/8 概念`;
+        }
+
+        function updateProgressBar() {
+            const currentStageIndex = lifecycleStages.findIndex(stage => stage.id === currentState.currentStage);
+            let accumulatedProgress = 0;
+            
+            for (let i = 0; i <= currentStageIndex; i++) {
+                if (i < currentStageIndex) {
+                    accumulatedProgress += lifecycleStages[i].progressWeight;
+                } else {
+                    accumulatedProgress += lifecycleStages[i].progressWeight * 0.5;
+                }
+            }
+            
+            const progressPercentage = (accumulatedProgress) * 100;
+            document.getElementById('progressBar').style.width = `${progressPercentage}%`;
+            document.getElementById('progressValue').textContent = `${progressPercentage.toFixed(1)}%`;
+        }
+
+        function updateCarbonPath() {
+            const carbonPath = document.getElementById('carbonPath');
+            const pathDot = document.getElementById('pathDot');
+            const maxEmission = 3000;
+            const pathPercentage = Math.min((emissionResults.total / maxEmission) * 100, 100);
+            
+            carbonPath.style.width = `${pathPercentage}%`;
+            pathDot.style.left = `${pathPercentage}%`;
+        }
+
+        function updateTrajectoryPoints() {
+            const points = ['start', 'raw', 'manufacturing', 'transportation', 'usage', 'end'];
+            points.forEach(point => {
+                const element = document.getElementById(`point-${point}`);
+                if (element) element.classList.remove('active');
+            });
+            
+            const progress = emissionResults.total / 3000;
+            const activeIndex = Math.min(Math.floor(progress * 5), 5);
+            const activeElement = document.getElementById(`point-${points[activeIndex]}`);
+            if (activeElement) activeElement.classList.add('active');
+        }
+
+        // 修改1：切换轨迹视图
+        function changeTrajectoryView(view) {
+            trajectoryView = view;
+            
+            // 更新按钮状态
+            document.querySelectorAll('.trajectory-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // 显示/隐藏对比控制
+            const comparisonControls = document.getElementById('comparisonControls');
+            comparisonControls.style.display = view === 'comparison' ? 'flex' : 'none';
+            
+            // 更新图表
+            updateCharts();
+        }
+
+        // 修改1：新增清除对比数据函数
+        function clearComparisonData() {
+            savedScenarios = [];
+            updateCharts();
+            addTeacherMessage("🔄 对比数据已清除，重新选择对比条件进行分析。");
+        }
+
+        // 修改1：新增保存当前方案函数
+        function saveCurrentScenario() {
+            const cumulativeData = [
+                0,
+                emissionResults.rawMaterial,
+                emissionResults.rawMaterial + emissionResults.manufacturing,
+                emissionResults.rawMaterial + emissionResults.manufacturing + emissionResults.transportation,
+                emissionResults.rawMaterial + emissionResults.manufacturing + emissionResults.transportation + emissionResults.usage,
+                emissionResults.total
+            ];
+            
+            savedScenarios.push({
+                name: `方案${savedScenarios.length + 1}`,
+                state: { ...currentState },
+                cumulativeData: cumulativeData,
+                timestamp: new Date()
+            });
+            
+            updateCharts();
+            addTeacherMessage(`💾 当前方案已保存为方案${savedScenarios.length}！`);
+        }
+
+        function selectRole(role) {
+            currentRole = role;
+            document.querySelectorAll('.role-tag').forEach(tag => tag.classList.remove('active'));
+            document.querySelector(`.role-tag[data-role="${role}"]`).classList.add('active');
+            updateEconomicsPanel();
+            recordConceptMastery(`role_${role}`);
+        }
+
+        function updateEconomicsPanel() {
+            const panel = document.getElementById('economicsInsights');
+            let insights = '';
+            
+            switch(currentRole) {
+                case 'producer':
+                    insights = `<strong>生产商视角:</strong><ul style="margin-top: 8px; padding-left: 20px;">
+                        <li>原料成本差异: ${(currentState.material === 'PLA' ? 4 : 0)} 元/1000瓶</li>
+                        <li>能源效率投资回报: ${(5 - currentState.efficiency)} 年</li>
+                        <li>碳成本占比: ${((emissionResults.carbonCost / (emissionResults.carbonCost + 1000)) * 100).toFixed(1)}%</li>
+                    </ul>`;
+                    break;
+                case 'logistics':
+                    insights = `<strong>物流商视角:</strong><ul style="margin-top: 8px; padding-left: 20px;">
+                        <li>运输碳强度: ${(emissionResults.transportation / currentState.distance).toFixed(3)} kg CO₂/公里</li>
+                        <li>碳税影响: ${(emissionResults.transportation / 1000 * currentState.carbonPrice).toFixed(2)} 元/1000瓶</li>
+                    </ul>`;
+                    break;
+                case 'consumer':
+                    insights = `<strong>消费者视角:</strong><ul style="margin-top: 8px; padding-left: 20px;">
+                        <li>单个瓶子碳足迹: ${(emissionResults.total / 1000).toFixed(3)} kg CO₂</li>
+                        <li>回收行为的经济价值: ${(currentState.subsidy).toFixed(2)} 元/瓶</li>
+                    </ul>`;
+                    break;
+                case 'policy':
+                    insights = `<strong>政策制定者视角:</strong><ul style="margin-top: 8px; padding-left: 20px;">
+                        <li>当前碳价影响: 增加成本${emissionResults.carbonCost.toFixed(2)}元</li>
+                        <li>回收补贴有效性: 每${currentState.subsidy.toFixed(2)}元补贴可提高回收率${(currentState.subsidy * 10).toFixed(1)}%</li>
+                    </ul>`;
+                    break;
+                case 'recycler':
+                    insights = `<strong>回收商视角:</strong><ul style="margin-top: 8px; padding-left: 20px;">
+                        <li>回收经济效益: ${(currentState.subsidy * 1000 * (currentState.recycleRate/100)).toFixed(2)} 元/1000瓶</li>
+                        <li>碳减排收益: ${(Math.abs(emissionFactors.disposal.recycle) * 1000 * (currentState.recycleRate/100) * currentState.carbonPrice / 1000).toFixed(2)} 元</li>
+                    </ul>`;
+                    break;
+            }
+            
+            panel.innerHTML = insights;
+        }
+
+        // 辅助函数
+        function getTransportName(type) {
+            const names = { truck: '公路运输', rail: '铁路运输', ship: '船运' };
+            return names[type] || type;
+        }
+
+        // 修改1：新增使用条件名称函数
+        function getUsageName(type) {
+            const names = { room: '常温使用', cooled: '冷藏使用', frozen: '冷冻使用' };
+            return names[type] || type;
+        }
+
+        function getDisposalName(type) {
+            const names = { landfill: '填埋', recycle: '回收', reuse: '重复使用' };
+            return names[type] || type;
+        }
+
+        // 学习进度跟踪
+        function recordInteraction(interactionType) {
+            learningState.interactions.push({
+                type: interactionType,
+                time: new Date(),
+                state: {...currentState}
+            });
+            updateLearningProgress();
+        }
+
+        function recordConceptMastery(concept) {
+            if (!learningState.masteredConcepts.has(concept)) {
+                learningState.masteredConcepts.add(concept);
+                updateLearningProgress();
+                addTeacherMessage(`🎓 恭喜您掌握了新概念：${concept}！`);
+            }
+        }
+
+        function updateLearningProgress() {
+            const totalConcepts = 8;
+            const mastered = learningState.masteredConcepts.size;
+            learningState.progress = Math.min(Math.round((mastered / totalConcepts) * 100), 100);
+        }
+
+        function resetAll() {
+            document.querySelector('input[name="material"][value="PET"]').checked = true;
+            document.getElementById('efficiency').value = 3;
+            document.getElementById('weight').value = 25;
+            document.getElementById('distance').value = 500;
+            document.querySelector('input[name="transport"][value="truck"]').checked = true;
+            document.querySelector('input[name="usage"][value="room"]').checked = true;
+            document.querySelector('input[name="disposal"][value="recycle"]').checked = true;
+            document.getElementById('recycleRate').value = 60;
+            document.getElementById('carbonPrice').value = 50;
+            document.getElementById('subsidy').value = 0.1;
+            
+            updateEfficiencyLabel();
+            updateWeightLabel();
+            updateDistanceLabel();
+            updateRecycleRateLabel();
+            updateCarbonPriceLabel();
+            updateSubsidyLabel();
+            
+            selectRole('producer');
+            updateCalculations();
+            
+            addTeacherMessage("🔄 所有参数已重置为默认值！");
+        }
+
+        function showFormulas() {
+            alert(`主要计算公式:\n
+1. 原料碳排放 = 原料排放因子 × 瓶重 × 瓶子数量
+2. 制造碳排放 = 基准排放 × 效率系数
+3. 运输碳排放 = 运输排放因子 × 距离 × 总重量
+4. 使用碳排放 = 使用排放因子 × 瓶子数量
+5. 碳成本 = 总排放 × 碳价格 ÷ 1000`);
+        }
+
+        function downloadReport() {
+            // 计算测试得分
+            const quizScore = learningState.quizResults.length > 0 ? 
+                Math.round((learningState.quizResults.filter(r => r.isCorrect).length / learningState.quizResults.length) * 100) : 0;
+            
+            const report = `塑料瓶生命周期碳轨迹分析报告\n
+========================================\n
+生成时间: ${new Date().toLocaleString()}\n
+学习进度: ${learningState.progress}%\n
+知识测试得分: ${quizScore}% (${learningState.quizResults.filter(r => r.isCorrect).length}/${learningState.quizResults.length} 正确)\n
+掌握概念: ${Array.from(learningState.masteredConcepts).join(', ')}\n
+交互操作次数: ${learningState.interactions.length}\n
+学习时长: ${learningState.totalTime} 分钟\n
+========================================\n
+当前参数设置:\n
+- 原料: ${currentState.material}\n
+- 生产能耗效率: ${currentState.efficiency}/5\n
+- 瓶身重量: ${currentState.weight} g\n
+- 运输距离: ${currentState.distance} km\n
+- 运输方式: ${getTransportName(currentState.transport)}\n
+- 使用条件: ${getUsageName(currentState.usage)}\n
+- 处理方式: ${getDisposalName(currentState.disposal)}\n
+- 回收率: ${currentState.recycleRate}%\n
+- 碳价格: ${currentState.carbonPrice} 元/吨\n
+- 回收补贴: ${currentState.subsidy} 元/个\n
+========================================\n
+计算结果:\n
+- 总碳排放: ${emissionResults.total.toFixed(2)} kg CO₂\n
+- 碳成本: ${emissionResults.carbonCost.toFixed(2)} 元\n
+- 回收碳节省: ${emissionResults.carbonSaved.toFixed(2)} kg CO₂\n
+========================================\n
+各阶段碳排放:\n
+- 原料生产: ${emissionResults.rawMaterial.toFixed(2)} kg CO₂\n
+- 瓶体制造: ${emissionResults.manufacturing.toFixed(2)} kg CO₂\n
+- 运输配送: ${emissionResults.transportation.toFixed(2)} kg CO₂\n
+- 使用阶段: ${emissionResults.usage.toFixed(2)} kg CO₂\n
+- 废弃处理: ${emissionResults.endOfLife.toFixed(2)} kg CO₂\n
+========================================\n
+重庆工商大学 机械工程学院\n
+智能装备绿色设计与制造重庆市重点实验室\n
+碳足迹分析教学系统 v2.0\n`;
+            
+            const blob = new Blob([report], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `碳轨迹分析报告_${new Date().getTime()}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            addTeacherMessage("📥 报告已下载！包含您的学习进度、测试结果和分析结果。");
+        }
+
+        function startTutorial() {
+            addTeacherMessage("🎓 开始学习导览！请按照屏幕提示完成学习任务。");
+            
+            setTimeout(() => {
+                alert("学习导览：\n1. 首先尝试选择不同的塑料原料\n2. 调整生产能耗效率\n3. 改变运输方式\n4. 提高回收率\n5. 查看不同经济学角色的视角");
+            }, 500);
+        }
+
+        function showOutroPage() {
+            switchPage('outroContainer');
+        }
+
+        // 录屏功能（简化）
+        function startRecording() {
+            document.getElementById('recordBtn').disabled = true;
+            document.getElementById('stopRecordBtn').disabled = false;
+            alert('录屏功能需要浏览器权限。在实际部署中，这里会调用MediaRecorder API。');
+        }
+
+        function stopRecording() {
+            document.getElementById('recordBtn').disabled = false;
+            document.getElementById('stopRecordBtn').disabled = true;
+            document.getElementById('playbackBtn').disabled = false;
+            alert('录屏已停止。');
+        }
+
+        function playbackRecording() {
+            alert('播放录制的学习过程。在实际部署中，这里会播放录制的视频。');
+        }
+
+        // ==================== 片尾系统 ====================
+        function updateOutroStats() {
+            const statsContainer = document.getElementById('outroStats');
+            
+            const learningTime = Math.max(learningState.totalTime, 5);
+            const interactionCount = learningState.interactions.length;
+            const conceptCount = learningState.masteredConcepts.size;
+            const quizScore = learningState.quizResults.length > 0 ? 
+                Math.round((learningState.quizResults.filter(r => r.isCorrect).length / learningState.quizResults.length) * 100) : 0;
+            
+            const stats = [
+                { value: learningState.progress, label: '学习完成度', suffix: '%' },
+                { value: conceptCount, label: '掌握概念', suffix: '个' },
+                { value: quizScore, label: '测试得分', suffix: '%' },
+                { value: learningTime, label: '学习时长', suffix: '分钟' }
+            ];
+            
+            statsContainer.innerHTML = stats.map(stat => `
+                <div class="stat-card">
+                    <div class="stat-value">${stat.value}${stat.suffix}</div>
+                    <div class="stat-label">${stat.label}</div>
+                </div>
+            `).join('');
+            
+            const statCards = statsContainer.querySelectorAll('.stat-card');
+            statCards.forEach((card, index) => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(20px)';
+                
+                setTimeout(() => {
+                    card.animate([
+                        { opacity: 0, transform: 'translateY(20px)' },
+                        { opacity: 1, transform: 'translateY(0)' }
+                    ], {
+                        duration: 800,
+                        delay: index * 200,
+                        easing: 'ease-out',
+                        fill: 'forwards'
+                    });
+                }, 100);
+            });
+        }
+
+        function createOutroParticles() {
+            const container = document.getElementById('outroParticles');
+            
+            for (let i = 0; i < 30; i++) {
+                setTimeout(() => {
+                    createParticle(container);
+                }, i * 100);
+            }
+        }
+
+        function createParticle(container) {
+            const particle = document.createElement('div');
+            particle.className = 'outro-particle';
+            
+            const size = 4 + Math.random() * 8;
+            particle.style.width = `${size}px`;
+            particle.style.height = `${size}px`;
+            
+            const colors = ['#4299e1', '#48bb78', '#9f7aea', '#ed8936', '#e53e3e'];
+            particle.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+            
+            particle.style.left = `${Math.random() * 100}%`;
+            particle.style.top = `${Math.random() * 100}%`;
+            
+            container.appendChild(particle);
+            
+            particle.animate([
+                { 
+                    opacity: 0,
+                    transform: 'translateY(0) scale(0.5)',
+                    left: particle.style.left,
+                    top: particle.style.top
+                },
+                { 
+                    opacity: 0.8,
+                    offset: 0.3
+                },
+                { 
+                    opacity: 0,
+                    transform: 'translateY(-100px) scale(1.2)',
+                    left: `${parseFloat(particle.style.left) + (Math.random() * 20 - 10)}%`,
+                    top: '-10%'
+                }
+            ], {
+                duration: 3000 + Math.random() * 2000,
+                easing: 'cubic-bezier(0.4, 0, 0.2, 1)'
+            });
+            
+            setTimeout(() => {
+                if (particle.parentNode) {
+                    particle.parentNode.removeChild(particle);
+                }
+            }, 5000);
+        }
+
+        function downloadCertificate() {
+            // 计算测试得分
+            const quizScore = learningState.quizResults.length > 0 ? 
+                Math.round((learningState.quizResults.filter(r => r.isCorrect).length / learningState.quizResults.length) * 100) : 0;
+            
+            const certificate = `
+                重庆工商大学
+                机械工程学院
+                智能装备绿色设计与制造重庆市重点实验室
+                
+                碳足迹分析学习证书
+                
+                兹证明学习者已完成
+                "塑料瓶的'隐形'代价 - 经济学视角下的碳足迹分析"
+                课程学习
+                
+                学习成果：
+                - 掌握生命周期评估方法
+                - 理解各阶段碳排放来源
+                - 掌握经济学分析工具
+                - 完成交互式学习任务
+                
+                学习统计：
+                - 学习完成度：${learningState.progress}%
+                - 知识测试得分：${quizScore}%
+                - 掌握概念：${learningState.masteredConcepts.size}个
+                - 学习时长：${Math.max(learningState.totalTime, 5)}分钟
+                
+                颁发日期：${new Date().toLocaleDateString()}
+                
+                重庆工商大学
+                机械工程学院
+                智能装备绿色设计与制造重庆市重点实验室
+            `;
+            
+            const blob = new Blob([certificate], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `碳足迹分析学习证书_${new Date().getTime()}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            alert('学习证书已下载！');
+        }
+
+        function replayOutro() {
+            learningState = {
+                progress: 0,
+                masteredConcepts: new Set(),
+                interactions: [],
+                sessionStart: new Date(),
+                totalTime: 0,
+                quizResults: []
+            };
+            
+            switchPage('introContainer');
+            
+            currentStep = 0;
+            isPlaying = false;
+            document.getElementById('playBtn').style.display = 'flex';
+            document.getElementById('pauseBtn').style.display = 'none';
+        }
+
+        function returnToMain() {
+            switchPage('mainContainer');
+        }
+
+        // ==================== 页面加载初始化 ====================
+        window.onload = init;
+
+        // 初始化滑块标签
+        updateEfficiencyLabel();
+        updateWeightLabel();
+        updateDistanceLabel();
+        updateRecycleRateLabel();
+        updateCarbonPriceLabel();
+        updateSubsidyLabel();
+    </script>
+</body>
+</html>
